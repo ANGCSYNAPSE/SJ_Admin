@@ -126,6 +126,8 @@ export interface AdRotation {
   /** tiles = current ad in the middle with the next and previous behind it at the sides; fade = one ad at a time. */
   transition: 'tiles' | 'fade'
   pauseOnHover: boolean
+  /** Top up a page with few ads of its own with ads from other pages. Missing from an older backend (means yes). */
+  fill?: boolean
 }
 
 export interface AdItem {
@@ -204,4 +206,66 @@ export interface SentNotification {
   link: string | null
   createdAt: string
   readAt: string | null
+}
+
+/** A message sent through the website's Contact page (GET /admin/contact). */
+export interface ContactInquiry {
+  id: string
+  name: string
+  email: string
+  phone: string | null
+  subject: string | null
+  message: string
+  isHandled: boolean
+  createdAt: string
+}
+
+/** One account's referral standing, as the admin list shows it. */
+export interface ReferralPersonRow {
+  userId: string
+  name: string
+  email: string
+  mobile: string
+  avatarUrl: string | null
+  code: string
+  points: number
+  count: number
+  invitedBy: { id: string; name: string } | null
+}
+
+export interface ReferralOverview {
+  pointsPerReferral: number
+  welcomePoints?: number
+  totals: { referrals: number; points: number; referrers: number }
+  people: ReferralPersonRow[]
+  recent: { id: string; points: number; referredPoints?: number; code: string; createdAt: string; referrer: { id: string; name: string }; referred: { id: string; name: string } }[]
+}
+
+/** A person who registered with someone's code. */
+export interface ReferredPerson {
+  id: string
+  name: string
+  photoUrl: string | null
+  location: string | null
+  verified: boolean
+  isMember: boolean
+  isVolunteer: boolean
+  types: RegistrationType[]
+  cardCode: string | null
+  points: number
+  joinedAt: string
+}
+
+export interface ReferralSummary {
+  code: string
+  link: string
+  pointsPerReferral: number
+  welcomePoints?: number
+  points: number
+  /** Of the points: what their own code earned, and what they got for joining with someone else's. */
+  referralPoints?: number
+  welcomeEarned?: number
+  count: number
+  invitedBy: { id: string; name: string; joinedAt: string } | null
+  people: ReferredPerson[]
 }

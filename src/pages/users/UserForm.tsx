@@ -1,4 +1,4 @@
-import { useEffect, useState, type DragEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ChevronDown, Eye, EyeOff, Loader2, Lock, UploadCloud, X } from 'lucide-react'
 import { createUser, fetchUser, sendResetPasswordLink, updateUser, type NewUserStatus } from '../../api/users'
@@ -8,6 +8,7 @@ import { roleLabel, userStatus } from '../../lib/users'
 import type { AdminUser, UserRole } from '../../types/api'
 import { Loader } from '../../components/ui/Loader'
 import { UserVerificationCard } from '../../components/verification/UserVerificationCard'
+import { FileDropZone } from '../../components/ui/FileDropZone'
 
 const labelClass = 'text-[13px] font-semibold text-heading'
 const inputClass =
@@ -63,7 +64,6 @@ export function UserForm() {
   const [status, setStatus] = useState<NewUserStatus>('active')
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
 
-  const [isDragging, setIsDragging] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSendingReset, setIsSendingReset] = useState(false)
@@ -107,13 +107,6 @@ export function UserForm() {
     } finally {
       setIsUploading(false)
     }
-  }
-
-  function handleDrop(e: DragEvent<HTMLDivElement>) {
-    e.preventDefault()
-    setIsDragging(false)
-    const file = e.dataTransfer.files?.[0]
-    if (file) handleFile(file)
   }
 
   async function handleSendReset() {
@@ -204,19 +197,6 @@ export function UserForm() {
         ))}
       </SelectField>
     </div>
-  )
-
-  const photoInput = (
-    <input
-      type="file"
-      accept="image/*"
-      className="hidden"
-      onChange={(e) => {
-        const file = e.target.files?.[0]
-        if (file) handleFile(file)
-        e.target.value = ''
-      }}
-    />
   )
 
   return (
@@ -321,7 +301,13 @@ export function UserForm() {
           <div className="flex flex-col gap-1.5">
             <span className={labelClass}>Profile Photo</span>
             {isEdit ? (
-              <div className="flex items-center gap-4 rounded-xl border border-card-border p-4">
+              <FileDropZone
+                accept="image/*"
+                label="Change the profile photo"
+                onFile={handleFile}
+                disabled={isUploading}
+                className="flex items-center gap-4 rounded-xl p-4"
+              >
                 {avatarUrl ? (
                   <img src={resolveUploadUrl(avatarUrl) ?? undefined} alt="" className="size-16 shrink-0 rounded-full object-cover" />
                 ) : (
@@ -330,10 +316,7 @@ export function UserForm() {
                   </div>
                 )}
                 <div className="flex flex-col gap-1">
-                  <label className="cursor-pointer text-[13px] font-semibold text-orange hover:underline">
-                    {isUploading ? 'Uploading…' : 'Change Image'}
-                    {photoInput}
-                  </label>
+                  <span className="text-[13px] font-semibold text-orange">{isUploading ? 'Uploading…' : 'Change Image'}</span>
                   <p className="text-[11px] text-muted">Min 400x400px • PNG, JPG</p>
                 </div>
                 {avatarUrl && (
@@ -346,18 +329,14 @@ export function UserForm() {
                     <X size={14} />
                   </button>
                 )}
-              </div>
+              </FileDropZone>
             ) : (
-              <div
-                onDragOver={(e) => {
-                  e.preventDefault()
-                  setIsDragging(true)
-                }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={handleDrop}
-                className={`relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-6 text-center transition-colors ${
-                  isDragging ? 'border-orange bg-orange/5' : 'border-card-border bg-search-bg'
-                }`}
+              <FileDropZone
+                accept="image/*"
+                label="Upload the profile photo"
+                onFile={handleFile}
+                disabled={isUploading}
+                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border-dashed p-6 text-center transition-colors"
               >
                 {avatarUrl ? (
                   <>
@@ -380,17 +359,14 @@ export function UserForm() {
                       ) : (
                         <>
                           Drag &amp; drop or{' '}
-                          <label className="cursor-pointer text-orange underline-offset-2 hover:underline">
-                            browse
-                            {photoInput}
-                          </label>
+                          <span className="text-orange underline-offset-2 hover:underline">browse</span>
                         </>
                       )}
                     </p>
                     <p className="text-[11px] text-muted">PNG, JPG or WEBP up to 5MB (Square ratio recommended)</p>
                   </>
                 )}
-              </div>
+              </FileDropZone>
             )}
           </div>
         </div>

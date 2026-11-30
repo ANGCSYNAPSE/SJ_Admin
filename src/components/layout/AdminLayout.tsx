@@ -15,6 +15,12 @@ const titleOverrides: Record<string, string> = {
   '/verification': 'Account Verification: Email, Phone & Admin',
   '/volunteers': 'Volunteers: Who Offered Their Time, and for Which Seva',
   '/gallery': 'Gallery: Photos and Videos Waiting for Approval',
+  '/temples': 'Temples: Registrations & Review',
+  '/artists': 'Artists, Dancers & Musicians',
+  '/dharamshalas': 'Dharamshalas: Registrations & Review',
+  '/organisations': 'Mandals & Organisations: Registrations & Review',
+  '/contact-inquiries': 'Contact Inquiries: Messages from the Website',
+  '/referrals': 'Refer & Earn: Codes, Points and Who Invited Whom',
   '/profile': 'My Profile',
 }
 

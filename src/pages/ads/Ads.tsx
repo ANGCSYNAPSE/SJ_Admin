@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom'
 import { Archive, Calendar, ChevronDown, ChevronLeft, ChevronRight, Coins, Megaphone, Play, Plus, Search, SquarePen, Trash2, type LucideIcon } from 'lucide-react'
 import { deleteAd, fetchAds, updateAd } from '../../api/ads'
 import { apiErrorMessage } from '../../api/client'
-import { adStatus, adStatusLabel, adTitle, formatRevenueLakhs, slotLabel, type AdStatus } from '../../lib/ads'
+import { adStatus, adStatusLabel, adTitle, formatRevenueLakhs, type AdStatus } from '../../lib/ads'
+import { adPageLabel } from '../../lib/adPages'
 import { formatDate } from '../../lib/format'
 import { AdStatusBadge } from '../../components/ads/AdStatusBadge'
 import { RotationSettings } from '../../components/ads/RotationSettings'
+import { AdsByPage } from '../../components/ads/AdsByPage'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { Loader } from '../../components/ui/Loader'
 import type { AdItem } from '../../types/api'
@@ -53,6 +55,8 @@ export function Ads() {
   const [toRemove, setToRemove] = useState<AdItem[] | null>(null)
   const [isRemoving, setIsRemoving] = useState(false)
   const [isPausing, setIsPausing] = useState(false)
+  const [view, setView] = useState<'pages' | 'list'>('pages')
+  const [fill, setFill] = useState(true)
 
   useEffect(() => {
     let cancelled = false
@@ -161,8 +165,28 @@ export function Ads() {
         <KpiCard label="Revenue" value={formatRevenueLakhs(stats.revenue)} icon={Coins} tint="bg-maroon/10" iconColor="text-maroon" />
       </div>
 
-      <RotationSettings />
+      <RotationSettings onChange={(rules) => setFill(rules.fill !== false)} />
 
+      <div className="flex w-fit gap-1 rounded-lg border border-card-border-alt bg-white p-1" role="tablist">
+        {([['pages', 'By page'], ['list', 'All ads']] as const).map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)} className={`rounded-md px-5 py-2 text-[13px] font-semibold ${view === key ? 'bg-maroon text-white' : 'text-body hover:bg-search-bg'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {view === 'pages' && (
+        <AdsByPage
+          ads={ads}
+          fill={fill}
+          onAdded={(ad) => setAds((prev) => [ad, ...prev])}
+          onChanged={(ad) => setAds((prev) => prev.map((a) => (a.id === ad.id ? ad : a)))}
+          onRemove={(ad) => setToRemove([ad])}
+        />
+      )}
+
+      {view === 'list' && (
+      <>
       <div className="flex items-center justify-between rounded-xl border border-card-border-alt bg-white p-5">
         <div className="flex items-center gap-4">
           <div className="flex w-60 items-center gap-2 rounded-lg border border-card-border-alt px-3.5 py-2">
@@ -263,10 +287,8 @@ export function Ads() {
               <p className="w-40 shrink-0 truncate pr-2 text-[13px] text-body">{ad.advertiser ?? '—'}</p>
               <p className="w-[120px] shrink-0 truncate pr-2 text-[13px] text-muted">{ad.adType ?? (ad.template === 'split' ? 'Text + picture' : 'Picture only')}</p>
               <div className="flex w-[140px] shrink-0 flex-col gap-0.5 pr-2">
-                <p className="text-[13px] text-body">{ad.page ?? 'All Pages'}</p>
-                <p className="text-[11px] text-muted">
-                  {slotLabel[ad.placement]} · {ad.slotPosition ? `${['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'][ad.slotPosition - 1]} spot` : 'any spot'}
-                </p>
+                <p className="text-[13px] text-body">{adPageLabel(ad.page)}</p>
+                <p className="text-[11px] capitalize text-muted">{ad.priority} priority</p>
               </div>
               <div className="flex w-[150px] shrink-0 flex-col gap-0.5">
                 <p className="text-xs text-heading">{formatDate(ad.startsAt ?? ad.createdAt)}</p>
@@ -356,6 +378,9 @@ export function Ads() {
           </div>
         </div>
       </div>
+
+      </>
+      )}
 
       {toRemove && (
         <ConfirmDialog

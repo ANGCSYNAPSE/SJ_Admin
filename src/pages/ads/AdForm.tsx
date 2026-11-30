@@ -1,13 +1,14 @@
-import { useEffect, useState, type DragEvent } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronDown, ImagePlus, Loader2, X } from 'lucide-react'
 import { createAd, fetchAd, fetchAds, updateAd, type AdInput } from '../../api/ads'
 import { uploadFile } from '../../api/uploads'
 import { apiErrorMessage, resolveUploadUrl } from '../../api/client'
 import { Loader } from '../../components/ui/Loader'
-import { adTitle, slotLabel } from '../../lib/ads'
+import { AD_PAGES, ALL_PAGES } from '../../lib/adPages'
 import { AdPreview, THEME_COLOURS, THEME_LABELS, defaultButtonColour } from '../../components/ads/AdPreview'
 import type { AdItem, AdSlot, AdTemplate, AdTheme } from '../../types/api'
+import { FileDropZone } from '../../components/ui/FileDropZone'
 
 const labelClass = 'text-[13px] font-semibold text-heading'
 const inputClass =
@@ -15,55 +16,11 @@ const inputClass =
 
 const adTypeOptions = ['Banner', 'Popup Banner', 'Sidebar Ad', 'Interstitial', 'Banner Card', 'Native Feed Ad']
 
-// Each placement area maps to the slot size the public site renders it in.
-const placementOptions: { label: string; slot: AdSlot }[] = [
-  { label: 'All Pages', slot: 'banner' },
-  { label: 'Homepage', slot: 'banner' },
-  { label: 'Home Page Hero', slot: 'leaderboard' },
-  { label: 'Home Page Sidebar', slot: 'rectangle' },
-  { label: 'Knowledge Hub', slot: 'banner' },
-  { label: 'Blog Listing', slot: 'banner' },
-  { label: 'Events Page', slot: 'banner' },
-  { label: 'Temple Directory', slot: 'rectangle' },
-  { label: 'Site-wide Popup', slot: 'rectangle' },
-  { label: 'Donation Page', slot: 'banner' },
-  { label: 'Initiatives Page', slot: 'banner' },
-  { label: 'About Page', slot: 'banner' },
-  { label: 'Dharamshala Page', slot: 'leaderboard' },
-  { label: 'Artists Page', slot: 'banner' },
-  { label: 'Organisations Page', slot: 'leaderboard' },
-  { label: 'Baba Shyam Page', slot: 'banner' },
-  { label: 'Registration Pages', slot: 'leaderboard' },
-  { label: 'Team Pages', slot: 'leaderboard' },
-  { label: 'Footer (all pages)', slot: 'leaderboard' },
-]
-
-// How many spots of each size a page has, counting from the top of the page. An ad is given one of them and shows only there.
-const AREA_SPOTS: Record<string, Partial<Record<AdSlot, number>>> = {
-  Homepage: { leaderboard: 2, banner: 1, rectangle: 1 },
-  'Home Page Hero': { leaderboard: 2, banner: 1, rectangle: 1 },
-  'Home Page Sidebar': { leaderboard: 2, banner: 1, rectangle: 1 },
-  'About Page': { leaderboard: 1, banner: 1 },
-  'Artists Page': { leaderboard: 1, banner: 1 },
-  'Baba Shyam Page': { leaderboard: 1, rectangle: 2, banner: 2 },
-  'Blog Listing': { leaderboard: 1, rectangle: 1, banner: 1 },
-  'Dharamshala Page': { leaderboard: 1 },
-  'Donation Page': { leaderboard: 1, rectangle: 1, banner: 1 },
-  'Events Page': { leaderboard: 1, rectangle: 1, banner: 1 },
-  'Initiatives Page': { leaderboard: 1, rectangle: 1, banner: 1 },
-  'Organisations Page': { leaderboard: 1 },
-  'Temple Directory': { leaderboard: 1, rectangle: 1, banner: 1 },
-  'Registration Pages': { leaderboard: 1, rectangle: 1 },
-  'Team Pages': { leaderboard: 3 },
-  'Footer (all pages)': { leaderboard: 1 },
-}
-
-const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th']
-
-const slotOptions: { value: AdSlot; label: string }[] = [
-  { value: 'banner', label: 'Banner spot' },
-  { value: 'leaderboard', label: 'Leaderboard spot' },
-  { value: 'rectangle', label: 'Rectangle spot' },
+// The record still carries a size; the page's own areas decide how an ad is drawn.
+const SHAPES: { value: AdSlot; label: string }[] = [
+  { value: 'leaderboard', label: 'Medium card' },
+  { value: 'banner', label: 'Wide card' },
+  { value: 'rectangle', label: 'Tall card' },
 ]
 
 type FormStatus = 'draft' | 'active' | 'paused'
@@ -118,7 +75,9 @@ export function AdForm() {
   const [title, setTitle] = useState('')
   const [advertiser, setAdvertiser] = useState('')
   const [adType, setAdType] = useState('')
-  const [placement, setPlacement] = useState('')
+  // "New ad for this page" on the Advertisement screen arrives with the page already chosen.
+  const [query] = useSearchParams()
+  const [placement, setPlacement] = useState(() => (isEdit ? '' : (query.get('page') ?? '')))
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [budget, setBudget] = useState('')
@@ -128,10 +87,8 @@ export function AdForm() {
   const [status, setStatus] = useState<FormStatus>('draft')
   const [description, setDescription] = useState('')
   const [existingSlot, setExistingSlot] = useState<AdSlot | null>(null)
-  // The size can be chosen on its own: any page area can show a banner, a leaderboard or a rectangle.
+  // Only for the preview, and stored on the record: any page can show any shape.
   const [slotChoice, setSlotChoice] = useState<AdSlot | ''>('')
-  // Which spot of that size on the page (1 = the first from the top); empty = any spot.
-  const [slotPosition, setSlotPosition] = useState<number | null>(null)
   const [otherAds, setOtherAds] = useState<AdItem[]>([])
   // How the ad is drawn: a picture on its own, or a coloured panel with a headline, text and button beside a picture.
   const [template, setTemplate] = useState<AdTemplate>('split')
@@ -144,7 +101,6 @@ export function AdForm() {
   // Empty = the colour scheme's own button colour.
   const [ctaColor, setCtaColor] = useState('')
 
-  const [isDragging, setIsDragging] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [submittingAction, setSubmittingAction] = useState<'publish' | 'draft' | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -170,7 +126,6 @@ export function AdForm() {
         setDescription(ad.description ?? '')
         setExistingSlot(ad.placement)
         setSlotChoice(ad.placement)
-        setSlotPosition(ad.slotPosition ?? null)
         setTemplate(ad.template ?? 'image')
         setHeadline(ad.headline ?? '')
         setSubline(ad.subline ?? '')
@@ -214,13 +169,6 @@ export function AdForm() {
     }
   }
 
-  function handleDrop(e: DragEvent<HTMLDivElement>) {
-    e.preventDefault()
-    setIsDragging(false)
-    const file = e.dataTransfer.files?.[0]
-    if (file) handleFile(file)
-  }
-
   async function submit(action: 'publish' | 'draft') {
     setError(null)
     const name = title.trim() || (template === 'split' ? headline.trim() : '')
@@ -233,12 +181,11 @@ export function AdForm() {
 
     // Editing honours the Status select; on create, "Publish Ad" always goes live unless paused.
     const isDraft = action === 'draft' || (isEdit && status === 'draft')
-    const area = placementOptions.find((o) => o.label === placement)
     const payload: AdInput = {
       title: name,
       advertiser: advertiser.trim() || undefined,
       adType: adType || undefined,
-      placement: slotChoice || (area?.slot ?? existingSlot ?? 'banner'),
+      placement: slotChoice || existingSlot || 'leaderboard',
       page: placement || undefined,
       // When editing, an empty value is sent so a removed picture / link / text is really cleared.
       imageUrl: imageUrl ?? (isEdit ? '' : undefined),
@@ -251,7 +198,8 @@ export function AdForm() {
       bgFrom: theme === 'custom' ? bgFrom : undefined,
       bgTo: theme === 'custom' ? bgTo : undefined,
       ctaColor: ctaColor || (isEdit ? '' : undefined),
-      slotPosition: slotPosition ?? (isEdit ? null : undefined),
+      // Spot numbers are no longer used; an old one is cleared when the ad is saved again.
+      slotPosition: isEdit ? null : undefined,
       isActive: isDraft ? false : status !== 'paused',
       isDraft,
       startsAt: startDate ? new Date(`${startDate}T00:00:00`).toISOString() : undefined,
@@ -276,15 +224,11 @@ export function AdForm() {
   if (isLoading) return <Loader label="Loading advertisement…" />
 
   const busy = submittingAction !== null || isUploading
-  const effectiveSlot: AdSlot | '' = slotChoice || (placementOptions.find((o) => o.label === placement)?.slot ?? existingSlot ?? '')
-  const areaKnown = placement in AREA_SPOTS
-  const spotCount = effectiveSlot ? (areaKnown ? (AREA_SPOTS[placement][effectiveSlot] ?? 0) : 3) : 0
-  // Other live ads in exactly this spot: they will take turns with this one.
-  const sharing = otherAds.filter(
-    (a) => a.id !== id && !a.isDraft && a.isActive && (a.page ?? '') === placement && a.placement === effectiveSlot && (a.slotPosition ?? null) === slotPosition,
-  )
-  // Keep a placement the admin chose earlier selectable even if it is not in the preset list.
-  const placementChoices = placement && !placementOptions.some((o) => o.label === placement) ? [{ label: placement, slot: existingSlot ?? 'banner' }, ...placementOptions] : placementOptions
+  // Keep a page the admin chose earlier selectable even if it is no longer in the list.
+  const bookedHere = otherAds.filter((a) => a.id !== id && !a.isDraft && a.isActive && (a.page ?? '') === placement).length
+  const placementChoices = [{ value: ALL_PAGES, label: 'Every page' }, ...AD_PAGES.map((p) => ({ value: p.value, label: p.label }))]
+  if (placement && !placementChoices.some((o) => o.value === placement)) placementChoices.unshift({ value: placement, label: placement })
+  const previewShape: AdSlot = slotChoice || existingSlot || 'leaderboard'
   const typeChoices = adType && !adTypeOptions.includes(adType) ? [adType, ...adTypeOptions] : adTypeOptions
 
   return (
@@ -321,74 +265,29 @@ export function AdForm() {
 
           <div className="flex flex-col gap-1.5">
             <label className={labelClass} htmlFor="ad-placement">
-              Page / section
+              Page it shows on
             </label>
             <SelectField id="ad-placement" value={placement} onChange={setPlacement}>
-              <option value="">Select the page or section</option>
+              <option value="">Select the page</option>
               {placementChoices.map((o) => (
-                <option key={o.label} value={o.label}>
-                  {o.label}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className={labelClass} htmlFor="ad-slot">
-              Ad size
-            </label>
-            <SelectField id="ad-slot" value={slotChoice || (placementChoices.find((o) => o.label === placement)?.slot ?? existingSlot ?? '')} onChange={(v) => setSlotChoice(v as AdSlot)}>
-              <option value="">Choose the spot type (all ads show at the same size)</option>
-              {slotOptions.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
                 </option>
               ))}
             </SelectField>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className={labelClass} htmlFor="ad-position">
-              Spot on the page
-            </label>
-            <SelectField
-              id="ad-position"
-              value={slotPosition === null ? '' : String(slotPosition)}
-              onChange={(v) => setSlotPosition(v === '' ? null : Number(v))}
-            >
-              <option value="">Any spot (the website picks)</option>
-              {Array.from({ length: Math.max(spotCount, slotPosition ?? 0) }, (_, i) => (
-                <option key={i + 1} value={i + 1}>
-                  {ORDINALS[i]} spot of this size, counting from the top of the page
-                </option>
-              ))}
-            </SelectField>
-            {effectiveSlot && areaKnown && spotCount === 0 && (
-              <p className="text-xs text-red-600">This page has no {slotLabel[effectiveSlot].toLowerCase()} spot. Choose another size.</p>
-            )}
             <div className="rounded-lg border border-dashed border-card-border bg-search-bg/60 p-3 text-xs leading-relaxed text-muted">
               <p className="font-semibold text-heading">How this works</p>
-              <p className="mt-1">An ad shows in <b>one place only</b>: the page you pick, in the spot you pick. It is never repeated on other pages.</p>
-              <ul className="mt-2 list-disc space-y-1 pl-4">
-                <li>
-                  <b>Example:</b> Page “Homepage”, size “Leaderboard (728 × 90)”, spot “1st” puts the ad in the first thin ad bar on the homepage, just below the top section.
-                </li>
-                <li>Spot “2nd” puts it in the second thin ad bar, further down the same page. Spots are counted from the top of the page, separately for each size.</li>
-                <li>“Any spot” lets the website choose. When several ads go to one page, each lands in a different spot so none repeats.</li>
-                <li>To show a company on three pages, create three ads, one for each page.</li>
-                <li>Two ads in the same page, size and spot take turns, switching at the time set under “Ad rotation”.</li>
+              <ul className="mt-1 list-disc space-y-1 pl-4">
+                <li>The ad shows on the page you pick, in its moving rows. It is never shown twice on the same page.</li>
+                <li>“High” priority ads come first, nearer the top of the page.</li>
+                <li>To show a company on more pages, open Advertisement → By page and choose “Show an existing ad here”.</li>
               </ul>
-              {placement && effectiveSlot && (
+              {placement && bookedHere > 0 && (
                 <p className="mt-2 rounded-md bg-white px-2.5 py-1.5 font-medium text-heading">
-                  You chose: {placement === 'Footer (all pages)' ? 'the footer bar at the bottom of every page' : `${placement}, ${slotLabel[effectiveSlot].toLowerCase()} ad, ${slotPosition ? `${ORDINALS[slotPosition - 1]} spot from the top` : 'any spot'}`}.
+                  {bookedHere} other live {bookedHere === 1 ? 'ad is' : 'ads are'} booked on this page.
                 </p>
               )}
             </div>
-            {sharing.length > 0 && (
-              <p className="rounded-lg bg-[#fff9e6] px-3 py-2 text-xs text-[#8a6100]">
-                Already in this spot: {sharing.map((a) => adTitle(a)).join(', ')}. They will take turns with this ad.
-              </p>
-            )}
           </div>
 
           <div className="flex gap-4">
@@ -429,37 +328,26 @@ export function AdForm() {
           <div className="flex flex-col gap-1.5">
             <span className={labelClass}>Ad Creative</span>
             {isEdit && imageUrl ? (
-              <div className="flex flex-col gap-3 rounded-xl border border-card-border bg-search-bg p-3">
+              <FileDropZone
+                accept="image/png,image/jpeg,image/webp"
+                label="Change the ad creative"
+                onFile={handleFile}
+                disabled={isUploading}
+                className="flex flex-col gap-3 rounded-xl p-3"
+              >
                 <img src={resolveUploadUrl(imageUrl) ?? undefined} alt="Ad creative" className="h-[130px] w-full rounded-lg object-cover" />
                 <div className="flex items-center justify-between gap-3 text-xs">
                   <p className="min-w-0 truncate text-muted">{decodeURIComponent(imageUrl.split('?')[0].split('/').pop() ?? '')}</p>
-                  <label className="shrink-0 cursor-pointer font-semibold text-orange hover:underline">
-                    {isUploading ? 'Uploading…' : 'Change'}
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      className="hidden"
-                      disabled={isUploading}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0]
-                        if (file) handleFile(file)
-                        e.target.value = ''
-                      }}
-                    />
-                  </label>
+                  <span className="shrink-0 font-semibold text-orange">{isUploading ? 'Uploading…' : 'Change'}</span>
                 </div>
-              </div>
+              </FileDropZone>
             ) : (
-            <div
-              onDragOver={(e) => {
-                e.preventDefault()
-                setIsDragging(true)
-              }}
-              onDragLeave={() => setIsDragging(false)}
-              onDrop={handleDrop}
-              className={`relative flex h-[180px] w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border border-dashed text-center transition-colors ${
-                isDragging ? 'border-orange bg-orange/5' : 'border-card-border bg-search-bg'
-              }`}
+            <FileDropZone
+              accept="image/png,image/jpeg,image/webp"
+              label="Upload the ad creative"
+              onFile={handleFile}
+              disabled={isUploading}
+              className="relative flex h-[180px] w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border-dashed text-center transition-colors"
             >
               {imageUrl ? (
                 <>
@@ -482,26 +370,14 @@ export function AdForm() {
                     ) : (
                       <>
                         Drag &amp; drop or{' '}
-                        <label className="cursor-pointer text-orange underline-offset-2 hover:underline">
-                          browse
-                          <input
-                            type="file"
-                            accept="image/png,image/jpeg,image/webp"
-                            className="hidden"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0]
-                              if (file) handleFile(file)
-                              e.target.value = ''
-                            }}
-                          />
-                        </label>
+                        <span className="text-orange underline-offset-2 hover:underline">browse</span>
                       </>
                     )}
                   </p>
                   <p className="text-[11px] text-muted">PNG, JPG or WEBP up to 10MB (Recommended: 1200x630px)</p>
                 </>
               )}
-            </div>
+            </FileDropZone>
             )}
           </div>
 
@@ -643,14 +519,20 @@ export function AdForm() {
         )}
 
         <div className="flex flex-col gap-2">
-          <span className={labelClass}>Preview</span>
-          <div className="overflow-hidden rounded-xl bg-[#f7f7f7] p-4">
-            <AdPreview
-              size={slotChoice || (placementChoices.find((o) => o.label === placement)?.slot ?? existingSlot ?? 'banner')}
-              ad={{ template, imageUrl, headline, subline, ctaLabel, hasLink: Boolean(linkUrl.trim()), theme, bgFrom, bgTo, ctaColor }}
-            />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className={labelClass}>Preview</span>
+            <div className="flex gap-1" role="group" aria-label="Preview shape">
+              {SHAPES.map((shape) => (
+                <button key={shape.value} type="button" aria-pressed={previewShape === shape.value} onClick={() => setSlotChoice(shape.value)} className={`rounded-md px-3 py-1 text-xs font-semibold ${previewShape === shape.value ? 'bg-maroon text-white' : 'border border-card-border bg-white text-body'}`}>
+                  {shape.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <p className="text-xs text-muted">Drawn at the size chosen in “Ad size” above. On a phone the website shrinks it to fit.</p>
+          <div className="overflow-hidden rounded-xl bg-[#f7f7f7] p-4">
+            <AdPreview size={previewShape} ad={{ template, imageUrl, headline, subline, ctaLabel, hasLink: Boolean(linkUrl.trim()), theme, bgFrom, bgTo, ctaColor }} />
+          </div>
+          <p className="text-xs text-muted">The website uses all three shapes, depending on the area of the page. On a phone the card is narrower.</p>
         </div>
       </div>
 

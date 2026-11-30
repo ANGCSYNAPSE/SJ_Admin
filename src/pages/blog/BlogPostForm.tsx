@@ -1,4 +1,4 @@
-import { useEffect, useState, type DragEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ChevronDown, Loader2, UploadCloud, X } from 'lucide-react'
 import { createBlogPost, fetchBlogCategories, fetchBlogPost, updateBlogPost, type BlogPostInput } from '../../api/blog'
@@ -11,6 +11,7 @@ import { RichTextEditor } from '../../components/ui/RichTextEditor'
 import { TagInput } from '../../components/ui/TagInput'
 import type { BlogCategory, BlogPost } from '../../types/api'
 import { Loader } from '../../components/ui/Loader'
+import { FileDropZone } from '../../components/ui/FileDropZone'
 
 const labelClass = 'text-[13px] font-semibold text-heading'
 const inputClass =
@@ -33,7 +34,6 @@ export function BlogPostForm() {
   const [tags, setTags] = useState<string[]>([])
   const [metaDescription, setMetaDescription] = useState('')
   const [content, setContent] = useState('')
-  const [isDragging, setIsDragging] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [submittingAction, setSubmittingAction] = useState<'publish' | 'draft' | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -87,13 +87,6 @@ export function BlogPostForm() {
     } finally {
       setIsUploading(false)
     }
-  }
-
-  function handleDrop(e: DragEvent<HTMLDivElement>) {
-    e.preventDefault()
-    setIsDragging(false)
-    const file = e.dataTransfer.files?.[0]
-    if (file) handleFile(file)
   }
 
   async function submit(publish: boolean) {
@@ -190,16 +183,12 @@ export function BlogPostForm() {
 
           <div className="flex w-full flex-col gap-1.5">
             <span className={labelClass}>Featured Image</span>
-            <div
-              onDragOver={(e) => {
-                e.preventDefault()
-                setIsDragging(true)
-              }}
-              onDragLeave={() => setIsDragging(false)}
-              onDrop={handleDrop}
-              className={`relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-6 text-center transition-colors ${
-                isDragging ? 'border-orange bg-orange/5' : 'border-card-border bg-search-bg'
-              }`}
+            <FileDropZone
+              accept="image/*"
+              label="Upload the featured image"
+              onFile={handleFile}
+              disabled={isUploading}
+              className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border-dashed p-6 text-center transition-colors"
             >
               {coverImage ? (
                 <>
@@ -230,26 +219,14 @@ export function BlogPostForm() {
                     ) : (
                       <>
                         Drag &amp; drop or{' '}
-                        <label className="cursor-pointer text-orange underline-offset-2 hover:underline">
-                          browse
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0]
-                              if (file) handleFile(file)
-                              e.target.value = ''
-                            }}
-                          />
-                        </label>
+                        <span className="text-orange underline-offset-2 hover:underline">browse</span>
                       </>
                     )}
                   </p>
                   <p className="text-[11px] text-muted">PNG, JPG or WEBP up to 5MB (Recommended: 1200x630px)</p>
                 </>
               )}
-            </div>
+            </FileDropZone>
           </div>
         </div>
 

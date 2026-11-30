@@ -21,10 +21,24 @@ import { Verification } from './pages/verification/Verification'
 import { Volunteers } from './pages/volunteers/Volunteers'
 import { Gallery } from './pages/gallery/Gallery'
 import { UserDetail } from './pages/users/UserDetail'
+import { ContactInquiries } from './pages/contact/ContactInquiries'
+import { Referrals } from './pages/referrals/Referrals'
 import { ComingSoon } from './pages/ComingSoon'
 import { navItems } from './components/layout/navConfig'
+import type { RegistrationType } from './types/api'
 
-const builtPaths = new Set(['/', '/blog-posts', '/events', '/users', '/advertisement', '/registrations', '/payments', '/notifications', '/verification', '/volunteers'])
+/** Menu items that show one kind of registration. */
+const categoryPages: { path: string; types: RegistrationType[] }[] = [
+  { path: '/temples', types: ['temple'] },
+  { path: '/artists', types: ['artist', 'dancer', 'musician'] },
+  { path: '/dharamshalas', types: ['dharamshala'] },
+  { path: '/organisations', types: ['mandal'] },
+]
+
+const builtPaths = new Set([
+  '/', '/blog-posts', '/events', '/users', '/advertisement', '/registrations', '/payments', '/notifications', '/verification',
+  '/volunteers', '/gallery', '/contact-inquiries', '/referrals', ...categoryPages.map((page) => page.path),
+])
 const placeholderPaths = navItems.map((item) => item.path).filter((path) => !builtPaths.has(path))
 
 function App() {
@@ -47,7 +61,12 @@ function App() {
           <Route path="/users/new" element={<UserForm />} />
           <Route path="/users/:id" element={<UserDetail />} />
           <Route path="/users/:id/edit" element={<UserForm />} />
-          <Route path="/registrations" element={<Registrations />} />
+          <Route path="/registrations" element={<Registrations key="all" />} />
+          {categoryPages.map(({ path, types }) => (
+            <Route key={path} path={path} element={<Registrations key={path} types={types} />} />
+          ))}
+          <Route path="/contact-inquiries" element={<ContactInquiries />} />
+          <Route path="/referrals" element={<Referrals />} />
           <Route path="/payments" element={<Payments />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/verification" element={<Verification />} />

@@ -2,13 +2,11 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { resolveUploadUrl } from '../../api/client'
 import type { AdSlot, AdTemplate, AdTheme } from '../../types/api'
 
-/** The real pixel size each slot has on the website. */
-// Every ad slot on the website is the same compact wide strip (728 × 90, scaled down on phones).
-const STRIP = { w: 728, h: 90 }
+/** The card each ad size takes on the website (its width on a computer; narrower screens shrink it). */
 export const SLOT_DIMS: Record<AdSlot, { w: number; h: number }> = {
-  leaderboard: STRIP,
-  banner: STRIP,
-  rectangle: STRIP,
+  leaderboard: { w: 400, h: 200 },
+  banner: { w: 620, h: 290 },
+  rectangle: { w: 340, h: 384 },
 }
 
 export const THEME_COLOURS: Record<Exclude<AdTheme, 'custom'>, [string, string]> = {
@@ -69,20 +67,23 @@ export function themeColours(theme: AdTheme, bgFrom: string, bgTo: string): [str
   return THEME_COLOURS[theme === 'custom' ? 'maroon' : theme]
 }
 
-// Mirrors the website's own drawing of an ad (the same sizes, spacing and colours).
-const LOOK = {
-  leaderboard: { pad: 22, head: 21, sub: 12.5, subTop: 3, cta: 12, ctaPad: '7px 16px', imageW: 190, gap: 18 },
-  banner: { pad: 52, head: 40, sub: 19, subTop: 8, cta: 16, ctaPad: '13px 30px', imageW: 430, gap: 28 },
-  rectangle: { pad: 20, head: 21, sub: 13, subTop: 5, cta: 12.5, ctaPad: '8px 18px', imageW: 0, gap: 0 },
-} as const
+const clamp = (lines: number): CSSProperties => ({ display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: lines, overflow: 'hidden' })
+const fade = (direction: string, solid: number): CSSProperties => {
+  const mask = `linear-gradient(${direction}, #000 ${solid}%, transparent)`
+  return { WebkitMaskImage: mask, maskImage: mask }
+}
 
+// Mirrors the website's own drawing of an ad (the same shapes, spacing and colours).
 function Creative({ ad, size }: { ad: AdPreviewData; size: AdSlot }) {
   const { w, h } = SLOT_DIMS[size]
   const src = resolveUploadUrl(ad.imageUrl)
 
   if (ad.template === 'image') {
     return src ? (
-      <img src={src} alt="" style={{ width: w, height: h, objectFit: 'cover', display: 'block' }} />
+      <div style={{ width: w, height: h, position: 'relative', overflow: 'hidden', background: '#201512' }}>
+        <img src={src} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.5, filter: 'blur(24px)', transform: 'scale(1.1)' }} />
+        <img src={src} alt="" style={{ position: 'relative', width: '100%', height: '100%', objectFit: 'contain' }} />
+      </div>
     ) : (
       <div style={{ width: w, height: h, background: '#ebebeb', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9e9e9e', fontSize: 14 }}>
         Upload the picture
@@ -90,36 +91,47 @@ function Creative({ ad, size }: { ad: AdPreviewData; size: AdSlot }) {
     )
   }
 
-  const look = LOOK.leaderboard
   const [from, to] = themeColours(ad.theme, ad.bgFrom, ad.bgTo)
-  const stacked = false
   const cta = ad.ctaLabel.trim() || (ad.hasLink ? 'Learn more' : '')
   const tone = buttonColours(ad.theme, ad.ctaColor)
+  const poster = size === 'rectangle'
+  const wide = size === 'banner'
 
-  const picture: CSSProperties = stacked
-    ? { position: 'absolute', left: 0, right: 0, top: 0, height: 118, WebkitMaskImage: 'linear-gradient(to bottom, #000 55%, transparent)', maskImage: 'linear-gradient(to bottom, #000 55%, transparent)' }
-    : { position: 'absolute', right: 0, top: 0, bottom: 0, width: look.imageW, WebkitMaskImage: 'linear-gradient(to right, transparent, #000 38%)', maskImage: 'linear-gradient(to right, transparent, #000 38%)' }
-
-  const textBox: CSSProperties = stacked
-    ? { position: 'absolute', left: look.pad, right: look.pad, bottom: 14, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }
-    : { position: 'absolute', left: look.pad, top: 0, bottom: 0, right: src ? look.imageW * 0.62 : look.pad, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: look.gap }
+  const button = cta && (
+    <span style={{ flexShrink: 0, background: tone.bg, color: tone.fg, fontWeight: 700, fontSize: wide ? 14 : 12, padding: wide ? '10px 24px' : '6px 16px', borderRadius: 999, whiteSpace: 'nowrap', boxShadow: '0 2px 6px rgba(0,0,0,.25)' }}>
+      {cta} ›
+    </span>
+  )
+  const headline = (fontSize: number) => (
+    <p style={{ margin: 0, fontFamily: 'Georgia, "Times New Roman", serif', fontWeight: 700, fontSize, lineHeight: 1.2, textShadow: '0 1px 8px rgba(0,0,0,.35)', ...clamp(2) }}>
+      {ad.headline || 'Your headline appears here'}
+    </p>
+  )
 
   return (
-    <div style={{ width: w, height: h, position: 'relative', overflow: 'hidden', background: `linear-gradient(100deg, ${from}, ${to})`, color: '#fff' }}>
-      {src && <img src={src} alt="" style={{ ...picture, objectFit: 'cover', display: 'block' }} />}
-      <div style={textBox}>
-        <div style={{ minWidth: 0 }}>
-          <p style={{ margin: 0, fontFamily: 'Georgia, "Times New Roman", serif', fontWeight: 700, fontSize: look.head, lineHeight: 1.15, letterSpacing: '-0.2px', textShadow: '0 1px 6px rgba(0,0,0,.25)' }}>
-            {ad.headline || 'Your headline appears here'}
-          </p>
-          {ad.subline && <p style={{ margin: 0, marginTop: look.subTop, fontSize: look.sub, lineHeight: 1.25, color: '#f4d9b0' }}>{ad.subline}</p>}
-        </div>
-        {cta && (
-          <span style={{ flexShrink: 0, background: tone.bg, color: tone.fg, fontWeight: 700, fontSize: look.cta, padding: look.ctaPad, borderRadius: 999, whiteSpace: 'nowrap', boxShadow: '0 2px 6px rgba(0,0,0,.25)', marginTop: stacked ? 10 : 0 }}>
-            {cta} ›
-          </span>
-        )}
-      </div>
+    <div style={{ width: w, height: h, position: 'relative', overflow: 'hidden', background: `linear-gradient(125deg, ${from}, ${to})`, color: '#fff' }}>
+      {poster ? (
+        <>
+          {src && <img src={src} alt="" style={{ position: 'absolute', left: 0, top: 0, width: '100%', aspectRatio: '2 / 1', objectFit: 'cover', objectPosition: 'right', ...fade('to bottom', 70) }} />}
+          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '0 20px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center' }}>
+            <span style={{ width: 40, height: 2, borderRadius: 2, background: tone.bg }} />
+            {headline(21)}
+            {ad.subline && <p style={{ margin: 0, fontSize: 13, lineHeight: 1.35, opacity: 0.82, ...clamp(src ? 2 : 5) }}>{ad.subline}</p>}
+            {button}
+          </div>
+        </>
+      ) : (
+        <>
+          {src && <img src={src} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'right' }} />}
+          {src && <span style={{ position: 'absolute', inset: 0, background: `linear-gradient(90deg, ${from} 0%, ${from}e6 36%, ${from}80 56%, ${from}00 76%)` }} />}
+          <span style={{ position: 'absolute', inset: 8, borderRadius: 12, border: '1px solid rgba(255,255,255,.15)' }} />
+          <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: src ? (wide ? '62%' : '70%') : '100%', padding: wide ? '0 40px' : '0 20px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: wide ? 12 : 8 }}>
+            {headline(wide ? 28 : 21)}
+            {ad.subline && <p style={{ margin: 0, fontSize: wide ? 16 : 12, lineHeight: 1.35, opacity: 0.86, ...clamp(wide ? 3 : 2) }}>{ad.subline}</p>}
+            {button}
+          </div>
+        </>
+      )}
     </div>
   )
 }
@@ -142,7 +154,7 @@ export function AdPreview({ ad, size }: { ad: AdPreviewData; size: AdSlot }) {
 
   return (
     <div ref={ref} style={{ width: '100%', maxWidth: w }}>
-      <div style={{ position: 'relative', overflow: 'hidden', height: h * scale, borderRadius: 4, border: '1px solid #e0e0e0' }}>
+      <div style={{ position: 'relative', overflow: 'hidden', height: h * scale, borderRadius: 16, border: '1px solid #e0e0e0' }}>
         <div style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, transform: `scale(${scale})`, transformOrigin: '0 0' }}>
           <Creative ad={ad} size={size} />
         </div>

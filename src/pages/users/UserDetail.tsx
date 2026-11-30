@@ -18,6 +18,7 @@ import { UserStatusBadge } from '../../components/users/UserStatusBadge'
 import { VerificationBadges } from '../../components/verification/VerificationBadges'
 import { Loader } from '../../components/ui/Loader'
 import { useToast } from '../../components/ui/Toast'
+import { UserReferralCard } from '../../components/referrals/UserReferralCard'
 import type { AdminUser, RegistrationDetail, RegistrationType, SentNotification } from '../../types/api'
 
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`
@@ -265,6 +266,9 @@ export function UserDetail() {
               <p className="text-sm text-body">{isAdmin ? 'Administrators have no registrations.' : 'A plain member: no category registrations yet.'}</p>
             )}
           </Card>
+
+          {/* Refer and earn */}
+          <UserReferralCard userId={user.id} />
 
           {/* What they were sent */}
           <Card

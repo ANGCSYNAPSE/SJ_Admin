@@ -47,9 +47,11 @@ const selectClass =
  * Every category's registrations in one table. Complete and incomplete profiles
  * live together — the "Profile" filter separates them — and a row opens a panel
  * with the full details, review actions and a way to message the person.
+ *
+ * `types` narrows the page to those categories: the Temples, Artists, Dharamshalas and Organisations menu items.
  */
-export function Registrations() {
-  const [rows, setRows] = useState<RegistrationRow[]>([])
+export function Registrations({ types }: { types?: RegistrationType[] }) {
+  const [allRows, setRows] = useState<RegistrationRow[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -73,10 +75,14 @@ export function Registrations() {
     }
   }, [])
 
+  const rows = useMemo(() => (types ? allRows.filter((r) => types.includes(r.type)) : allRows), [allRows, types])
+  const typeOptions = types ?? (Object.keys(typeLabel) as RegistrationType[])
+
   const stats = useMemo(
     () => ({
       total: rows.length,
-      pending: rows.filter((r) => r.status === 'pending').length,
+      // The same definition as the menu's badge: waiting for the team, with every required detail given.
+      pending: rows.filter((r) => r.status === 'pending' && r.isComplete).length,
       incomplete: rows.filter((r) => !r.isComplete).length,
       approved: rows.filter((r) => r.status === 'approved').length,
     }),
@@ -178,10 +184,10 @@ export function Registrations() {
               className="w-[250px] rounded-md border border-card-border-alt bg-[#f7f5ee] py-2 pl-9 pr-3 text-[13px] text-heading focus:border-orange focus:outline-none"
             />
           </div>
-          <div className="relative">
+          <div className={typeOptions.length > 1 ? 'relative' : 'hidden'}>
             <select value={typeFilter} onChange={(e) => filterChange(setTypeFilter)(e.target.value as 'all' | RegistrationType)} className={selectClass}>
               <option value="all">Category: All</option>
-              {(Object.keys(typeLabel) as RegistrationType[]).map((t) => (
+              {typeOptions.map((t) => (
                 <option key={t} value={t}>
                   Category: {typeLabel[t]}
                 </option>

@@ -8,8 +8,9 @@ import { formatDate } from '../../lib/format'
 import { formatLastActive, roleLabel, userStatus, usersToCsv, type UserStatus } from '../../lib/users'
 import { UserStatusBadge } from '../../components/users/UserStatusBadge'
 import { DeleteUserDialog } from '../../components/users/DeleteUserDialog'
-import type { AdminUser, UserRole } from '../../types/api'
+import type { AdminUser, ReferralPersonRow, UserRole } from '../../types/api'
 import { Loader } from '../../components/ui/Loader'
+import { fetchReferralOverview } from '../../api/referrals'
 
 const PAGE_SIZE = 10
 const DAY_MS = 86_400_000
@@ -75,6 +76,18 @@ export function Users() {
   const [userToDelete, setUserToDelete] = useState<AdminUser | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  // Referral code and points by account. An extra: the list works without it (an older backend has none).
+  const [referrals, setReferrals] = useState<Map<string, ReferralPersonRow>>(new Map())
+
+  useEffect(() => {
+    let cancelled = false
+    fetchReferralOverview()
+      .then((d) => !cancelled && setReferrals(new Map(d.people.map((p) => [p.userId, p]))))
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -285,12 +298,12 @@ export function Users() {
               className={`size-[18px] rounded border-2 ${allOnPageSelected ? 'border-orange bg-orange' : 'border-[#999] bg-transparent'}`}
             />
           </div>
-          <p className="flex-1 text-[13px] font-semibold text-[#666]">USER NAME</p>
-          <p className="w-[220px] shrink-0 text-[13px] font-semibold text-[#666]">EMAIL</p>
-          <p className="w-[150px] shrink-0 text-[13px] font-semibold text-[#666]">PHONE</p>
-          <p className="w-40 shrink-0 text-[13px] font-semibold text-[#666]">ROLE</p>
-          <p className="w-[120px] shrink-0 text-[13px] font-semibold text-[#666]">JOINED DATE</p>
-          <p className="w-[120px] shrink-0 text-[13px] font-semibold text-[#666]">LAST ACTIVE</p>
+          <p className="min-w-0 flex-1 text-[13px] font-semibold text-[#666]">USER NAME</p>
+          <p className="w-[200px] shrink-0 text-[13px] font-semibold text-[#666]">EMAIL</p>
+          <p className="w-[115px] shrink-0 text-[13px] font-semibold text-[#666]">PHONE</p>
+          <p className="w-[100px] shrink-0 text-[13px] font-semibold text-[#666]">ROLE</p>
+          <p className="w-[105px] shrink-0 text-[13px] font-semibold text-[#666]">JOINED DATE</p>
+          <p className="w-[105px] shrink-0 text-[13px] font-semibold text-[#666]">LAST ACTIVE</p>
           <p className="w-[100px] shrink-0 text-[13px] font-semibold text-[#666]">STATUS</p>
           <p className="w-[100px] shrink-0 text-right text-[13px] font-semibold text-[#666]">ACTIONS</p>
         </div>
@@ -322,13 +335,20 @@ export function Users() {
                 ) : (
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#fde9c8] text-xs font-bold text-maroon">{u.fullName.trim().charAt(0).toUpperCase()}</span>
                 )}
-                <p className="truncate text-sm font-semibold text-heading">{u.fullName}</p>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-heading">{u.fullName}</p>
+                  {referrals.get(u.id) && (
+                    <p className="truncate text-[11px] text-muted">
+                      <span className="font-mono tracking-wide">{referrals.get(u.id)!.code}</span> · {referrals.get(u.id)!.points.toLocaleString('en-IN')} points
+                    </p>
+                  )}
+                </div>
               </div>
-              <p className="w-[220px] shrink-0 truncate pr-3 text-sm text-[#444]">{u.email}</p>
-              <p className="w-[150px] shrink-0 text-sm text-[#444]">{u.mobile}</p>
-              <p className="w-40 shrink-0 text-sm text-heading">{roleLabel[u.role]}</p>
-              <p className="w-[120px] shrink-0 text-sm text-[#666]">{formatDate(u.createdAt)}</p>
-              <p className="w-[120px] shrink-0 text-sm text-[#666]">{formatLastActive(u.lastLoginAt)}</p>
+              <p className="w-[200px] shrink-0 truncate pr-3 text-sm text-[#444]">{u.email}</p>
+              <p className="w-[115px] shrink-0 text-sm text-[#444]">{u.mobile}</p>
+              <p className="w-[100px] shrink-0 text-sm text-heading">{roleLabel[u.role]}</p>
+              <p className="w-[105px] shrink-0 text-sm text-[#666]">{formatDate(u.createdAt)}</p>
+              <p className="w-[105px] shrink-0 text-sm text-[#666]">{formatLastActive(u.lastLoginAt)}</p>
               <div className="w-[100px] shrink-0">
                 <UserStatusBadge status={userStatus(u)} />
               </div>
