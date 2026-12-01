@@ -21,6 +21,8 @@ const titleOverrides: Record<string, string> = {
   '/organisations': 'Mandals & Organisations: Registrations & Review',
   '/contact-inquiries': 'Contact Inquiries: Messages from the Website',
   '/referrals': 'Refer & Earn: Codes, Points and Who Invited Whom',
+  '/donations': 'Sevas: Who Offered What, and What the Website Shows',
+  '/seva-cards': 'Give Seva Cards: Names and Suggested Amounts',
   '/profile': 'My Profile',
 }
 
@@ -73,7 +75,7 @@ export function AdminLayout() {
   return (
     <div className="min-h-svh bg-page">
       <Sidebar />
-      <div className="flex min-h-svh flex-col pl-60">
+      <div className="flex min-h-svh min-w-0 flex-col pl-64">
         <Header title={title} breadcrumb={breadcrumb} />
         <main className="flex-1 p-8">
           <Outlet />

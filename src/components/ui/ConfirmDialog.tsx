@@ -4,6 +4,8 @@ interface ConfirmDialogProps {
   title: string
   description: string
   confirmLabel?: string
+  /** What the button says while the action is under way. */
+  busyLabel?: string
   cancelLabel?: string
   icon?: LucideIcon
   isConfirming?: boolean
@@ -15,6 +17,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel = 'Delete',
+  busyLabel = 'Deleting…',
   cancelLabel = 'Cancel',
   icon: Icon = Trash2,
   isConfirming = false,
@@ -38,7 +41,7 @@ export function ConfirmDialog({
             disabled={isConfirming}
             className="flex-1 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
           >
-            {isConfirming ? 'Deleting…' : confirmLabel}
+            {isConfirming ? busyLabel : confirmLabel}
           </button>
           <button
             type="button"

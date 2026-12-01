@@ -1,58 +1,111 @@
 import type { PendingCounts } from '../../api/pending'
 import {
-  Award,
   Bell,
-  ShieldCheck,
-  Building,
-  Calendar,
-  FileText,
-  Gift,
-  Folder,
-  Heart,
-  Home,
-  Images,
-  IndianRupee,
-  Mail,
-  Megaphone,
-  MessageSquare,
+  ClipboardCheck,
+  Layers,
+  LayoutDashboard,
+  MapPin,
   Settings,
-  Shield,
-  SquarePen,
   User,
   Users,
-  LayoutDashboard,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react'
 
 export interface NavItem {
   label: string
   path: string
-  icon: LucideIcon
   /** The key of the number (in GET /admin/dashboard/pending) shown as a badge on this item while something waits. */
   pending?: keyof PendingCounts
 }
 
-export const navItems: NavItem[] = [
-  { label: 'Dashboard', path: '/', icon: LayoutDashboard },
-  { label: 'Blog Posts', path: '/blog-posts', icon: SquarePen },
-  { label: 'Events', path: '/events', icon: Calendar },
-  { label: 'Donations', path: '/donations', icon: Heart },
-  { label: 'Temples', path: '/temples', icon: Building, pending: 'temples' },
-  { label: 'Artists', path: '/artists', icon: Users, pending: 'artists' },
-  { label: 'Dharamshalas', path: '/dharamshalas', icon: Home, pending: 'dharamshalas' },
-  { label: 'Organisations', path: '/organisations', icon: Folder, pending: 'organisations' },
-  { label: 'Communities', path: '/communities', icon: MessageSquare },
-  // { label: 'Products', path: '/products', icon: ShoppingBag },
-  { label: 'Advertisement', path: '/advertisement', icon: Megaphone },
-  { label: 'Volunteers', path: '/volunteers', icon: Shield, pending: 'volunteers' },
-  { label: 'Gallery', path: '/gallery', icon: Images, pending: 'gallery' },
-  { label: 'Team/Leadership', path: '/team-leadership', icon: Award },
-  { label: 'Users', path: '/users', icon: User },
-  { label: 'Referrals', path: '/referrals', icon: Gift },
-  { label: 'Contact Inquiries', path: '/contact-inquiries', icon: Mail, pending: 'contactInquiries' },
-  { label: 'Registrations', path: '/registrations', icon: FileText, pending: 'registrations' },
-  { label: 'Payments', path: '/payments', icon: IndianRupee },
-  { label: 'Verification', path: '/verification', icon: ShieldCheck, pending: 'verification' },
-  { label: 'Notifications', path: '/notifications', icon: Bell },
-  { label: 'Settings', path: '/settings', icon: Settings },
+/** A page that has its own line in the menu. */
+export type NavPage = NavItem & { icon: LucideIcon }
+
+/** A set of pages that open under one line of the menu. */
+export interface NavGroup {
+  label: string
+  icon: LucideIcon
+  /** The short names shown under the group while it is closed. */
+  hint: string
+  items: NavItem[]
+}
+
+export const navTop: NavPage = { label: 'Dashboard', path: '/', icon: LayoutDashboard }
+export const navBottom: NavPage = { label: 'Settings', path: '/settings', icon: Settings }
+
+export const navGroups: NavGroup[] = [
+  {
+    label: 'Content',
+    icon: Layers,
+    hint: 'Blog · Events · Gallery · Ads',
+    items: [
+      { label: 'Blog Posts', path: '/blog-posts' },
+      { label: 'Events', path: '/events' },
+      { label: 'Gallery', path: '/gallery', pending: 'gallery' },
+      { label: 'Advertisement', path: '/advertisement' },
+    ],
+  },
+  {
+    label: 'Community',
+    icon: Users,
+    hint: 'Mandals · Communities',
+    items: [
+      { label: 'Organisations', path: '/organisations', pending: 'organisations' },
+      { label: 'Communities', path: '/communities' },
+      // { label: 'Products', path: '/products' },
+    ],
+  },
+  {
+    label: 'Places',
+    icon: MapPin,
+    hint: 'Temples · Dharamshalas',
+    items: [
+      { label: 'Temples', path: '/temples', pending: 'temples' },
+      { label: 'Dharamshalas', path: '/dharamshalas', pending: 'dharamshalas' },
+    ],
+  },
+  {
+    label: 'People',
+    icon: User,
+    hint: 'Artists · Team · Users',
+    items: [
+      { label: 'Artists', path: '/artists', pending: 'artists' },
+      { label: 'Volunteers', path: '/volunteers', pending: 'volunteers' },
+      { label: 'Team & Leadership', path: '/team-leadership' },
+      { label: 'Users', path: '/users' },
+    ],
+  },
+  {
+    label: 'Finance',
+    icon: Wallet,
+    hint: 'Sevas · Cards · Payments',
+    items: [
+      { label: 'Sevas & Donations', path: '/donations' },
+      { label: 'Seva Cards', path: '/seva-cards' },
+      { label: 'Payments', path: '/payments' },
+    ],
+  },
+  {
+    label: 'Requests',
+    icon: ClipboardCheck,
+    hint: 'Forms · Checks · Enquiries',
+    items: [
+      { label: 'Registrations', path: '/registrations', pending: 'registrations' },
+      { label: 'Verification', path: '/verification', pending: 'verification' },
+      { label: 'Contact Inquiries', path: '/contact-inquiries', pending: 'contactInquiries' },
+    ],
+  },
+  {
+    label: 'Engagement',
+    icon: Bell,
+    hint: 'Referrals · Notifications',
+    items: [
+      { label: 'Referrals', path: '/referrals' },
+      { label: 'Notifications', path: '/notifications' },
+    ],
+  },
 ]
+
+/** Every page in the menu, in one list. */
+export const navItems: NavPage[] = [navTop, ...navGroups.flatMap((group) => group.items.map((item) => ({ ...item, icon: group.icon }))), navBottom]
