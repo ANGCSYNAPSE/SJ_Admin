@@ -35,6 +35,11 @@ export type Audience =
         profile?: 'incomplete' | 'complete'
         registration?: 'none' | 'any'
         verified?: 'yes' | 'no'
+        volunteer?: 'yes' | 'no'
+        /** Team members (an approved appointment): in these teams, holding these designations, in this body or below. */
+        teams?: ('management' | 'national' | 'international')[]
+        designationIds?: string[]
+        bodyId?: string
       }
     }
   | { mode: 'users'; userIds: string[] }

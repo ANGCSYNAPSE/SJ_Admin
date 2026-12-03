@@ -1,12 +1,64 @@
 import { api } from './client'
-import type { ApiEnvelope, ReferralOverview, ReferralSummary } from '../types/api'
+import type {
+  ApiEnvelope,
+  LedgerEntry,
+  ReferralMilestone,
+  ReferralNode,
+  ReferralOverview,
+  ReferralPersonDetail,
+  ReferralRules,
+} from '../types/api'
 
 export async function fetchReferralOverview() {
   const res = await api.get<ApiEnvelope<ReferralOverview>>('/admin/referrals')
   return res.data.data
 }
 
+/** One person: their numbers, who is above them, and their whole ledger. */
 export async function fetchUserReferrals(userId: string) {
-  const res = await api.get<ApiEnvelope<ReferralSummary>>(`/admin/referrals/${userId}`)
+  const res = await api.get<ApiEnvelope<ReferralPersonDetail>>(`/admin/referrals/${userId}`)
+  return res.data.data
+}
+
+/** The people `parent` referred; no parent = the people at the top of the tree. */
+export async function fetchReferralTree(parent?: string) {
+  const res = await api.get<ApiEnvelope<ReferralNode[]>>('/admin/referrals/tree', { params: parent ? { parent } : {} })
+  return res.data.data
+}
+
+export async function fetchReferralRules() {
+  const res = await api.get<ApiEnvelope<ReferralRules>>('/admin/referrals/rules')
+  return res.data.data
+}
+
+export async function saveReferralRules(rules: ReferralRules) {
+  const res = await api.put<ApiEnvelope<ReferralRules>>('/admin/referrals/rules', rules)
+  return { rules: res.data.data, message: res.data.message }
+}
+
+export async function fetchReferralMilestones() {
+  const res = await api.get<ApiEnvelope<ReferralMilestone[]>>('/admin/referrals/milestones')
+  return res.data.data
+}
+
+export async function saveReferralMilestones(milestones: ReferralMilestone[]) {
+  const body = milestones.map(({ id, level, name, target, points, benefits, isActive }) => ({ ...(id ? { id } : {}), level, name, target, points, benefits, isActive }))
+  const res = await api.put<ApiEnvelope<ReferralMilestone[]>>('/admin/referrals/milestones', { milestones: body })
+  return { milestones: res.data.data, message: res.data.message }
+}
+
+/** Pays whatever earlier referrals have not paid under today's rules. Nothing is paid twice. */
+export async function recalculateReferrals() {
+  const res = await api.post<ApiEnvelope<{ credited: number; points: number; milestones: number }>>('/admin/referrals/recalculate')
+  return res.data.message
+}
+
+export async function adjustReferralPoints(userId: string, points: number, reason: string) {
+  const res = await api.post<ApiEnvelope<LedgerEntry>>(`/admin/referrals/${userId}/adjust`, { points, reason })
+  return res.data.data
+}
+
+export async function reverseLedgerEntry(entryId: string, reason: string) {
+  const res = await api.post<ApiEnvelope<LedgerEntry>>(`/admin/referrals/ledger/${entryId}/reverse`, { reason })
   return res.data.data
 }

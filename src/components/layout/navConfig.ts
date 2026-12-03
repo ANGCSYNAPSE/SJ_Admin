@@ -1,13 +1,14 @@
 import type { PendingCounts } from '../../api/pending'
 import {
+  Award,
   Bell,
+  CalendarDays,
   ClipboardCheck,
   Layers,
   LayoutDashboard,
   MapPin,
   Settings,
   User,
-  Users,
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
@@ -17,6 +18,8 @@ export interface NavItem {
   path: string
   /** The key of the number (in GET /admin/dashboard/pending) shown as a badge on this item while something waits. */
   pending?: keyof PendingCounts
+  /** Shown to an admin with a role only if it has one of these permissions (a full admin sees everything). */
+  needs?: string[]
 }
 
 /** A page that has its own line in the menu. */
@@ -34,78 +37,98 @@ export interface NavGroup {
 export const navTop: NavPage = { label: 'Dashboard', path: '/', icon: LayoutDashboard }
 export const navBottom: NavPage = { label: 'Settings', path: '/settings', icon: Settings }
 
+/**
+ * Grouped as the platform's modules: people and teams, events and seva, registrations, money, rewards and certificates,
+ * the directory, the website's content, and messages.
+ */
 export const navGroups: NavGroup[] = [
   {
-    label: 'Content',
-    icon: Layers,
-    hint: 'Blog · Events · Gallery · Ads',
-    items: [
-      { label: 'Blog Posts', path: '/blog-posts' },
-      { label: 'Events', path: '/events' },
-      { label: 'Gallery', path: '/gallery', pending: 'gallery' },
-      { label: 'Advertisement', path: '/advertisement' },
-    ],
-  },
-  {
-    label: 'Community',
-    icon: Users,
-    hint: 'Mandals · Communities',
-    items: [
-      { label: 'Organisations', path: '/organisations', pending: 'organisations' },
-      { label: 'Communities', path: '/communities' },
-      // { label: 'Products', path: '/products' },
-    ],
-  },
-  {
-    label: 'Places',
-    icon: MapPin,
-    hint: 'Temples · Dharamshalas',
-    items: [
-      { label: 'Temples', path: '/temples', pending: 'temples' },
-      { label: 'Dharamshalas', path: '/dharamshalas', pending: 'dharamshalas' },
-    ],
-  },
-  {
-    label: 'People',
+    label: 'Management',
     icon: User,
-    hint: 'Artists · Team · Users',
+    hint: 'Users · Teams · Volunteers · Artists',
     items: [
-      { label: 'Artists', path: '/artists', pending: 'artists' },
-      { label: 'Volunteers', path: '/volunteers', pending: 'volunteers' },
-      { label: 'Team & Leadership', path: '/team-leadership' },
-      { label: 'Users', path: '/users' },
+      { label: 'Users', path: '/users', needs: ['users.manage'] },
+      { label: 'Teams & Membership', path: '/teams', needs: ['teams.structure', 'teams.approve', 'payments.record', 'payments.refund'] },
+      { label: 'Volunteers', path: '/volunteers', pending: 'volunteers', needs: ['registrations.review'] },
+      { label: 'Artists', path: '/artists', pending: 'artists', needs: ['registrations.review'] },
+      { label: 'Admin Roles', path: '/roles' },
+    ],
+  },
+  {
+    label: 'Events & Seva',
+    icon: CalendarDays,
+    hint: 'Events · Seva activities',
+    items: [
+      { label: 'Events', path: '/events', needs: ['events.manage', 'events.registrations'] },
+      { label: 'Seva Activities', path: '/seva-activities', needs: ['seva.manage', 'seva.verify'] },
+    ],
+  },
+  {
+    label: 'Registration',
+    icon: ClipboardCheck,
+    hint: 'Registrations · Verification',
+    items: [
+      { label: 'Registrations', path: '/registrations', pending: 'registrations', needs: ['registrations.review'] },
+      { label: 'Verification', path: '/verification', pending: 'verification', needs: ['registrations.review'] },
     ],
   },
   {
     label: 'Finance',
     icon: Wallet,
-    hint: 'Sevas · Cards · Payments',
+    hint: 'Payments · Sevas · Cards',
     items: [
-      { label: 'Sevas & Donations', path: '/donations' },
-      { label: 'Seva Cards', path: '/seva-cards' },
-      { label: 'Payments', path: '/payments' },
+      { label: 'Payments', path: '/payments', needs: ['payments.record', 'payments.refund'] },
+      { label: 'Sevas & Donations', path: '/donations', needs: ['donations.manage'] },
+      { label: 'Seva Cards', path: '/seva-cards', needs: ['donations.manage'] },
     ],
   },
   {
-    label: 'Requests',
-    icon: ClipboardCheck,
-    hint: 'Forms · Checks · Enquiries',
+    label: 'Rewards & Certificates',
+    icon: Award,
+    hint: 'Referrals · Points · Certificates',
     items: [
-      { label: 'Registrations', path: '/registrations', pending: 'registrations' },
-      { label: 'Verification', path: '/verification', pending: 'verification' },
-      { label: 'Contact Inquiries', path: '/contact-inquiries', pending: 'contactInquiries' },
+      { label: 'Referrals & Points', path: '/referrals', needs: ['referrals.manage'] },
+      { label: 'Certificates', path: '/certificates', needs: ['certificates.issue', 'certificates.revoke', 'certificates.design'] },
     ],
   },
   {
-    label: 'Engagement',
+    label: 'Directory',
+    icon: MapPin,
+    hint: 'Temples · Dharamshalas · Mandals',
+    items: [
+      { label: 'Temples', path: '/temples', pending: 'temples', needs: ['registrations.review'] },
+      { label: 'Dharamshalas', path: '/dharamshalas', pending: 'dharamshalas', needs: ['registrations.review'] },
+      { label: 'Organisations', path: '/organisations', pending: 'organisations', needs: ['registrations.review', 'content.manage'] },
+      { label: 'Communities', path: '/communities', needs: ['content.manage'] },
+      // { label: 'Products', path: '/products' },
+    ],
+  },
+  {
+    label: 'Content',
+    icon: Layers,
+    hint: 'Blog · Gallery · Ads',
+    items: [
+      { label: 'Blog Posts', path: '/blog-posts', needs: ['content.manage'] },
+      { label: 'Gallery', path: '/gallery', pending: 'gallery', needs: ['content.manage'] },
+      { label: 'Advertisement', path: '/advertisement', needs: ['content.manage'] },
+    ],
+  },
+  {
+    label: 'Messages',
     icon: Bell,
-    hint: 'Referrals · Notifications',
+    hint: 'Notifications · Enquiries',
     items: [
-      { label: 'Referrals', path: '/referrals' },
-      { label: 'Notifications', path: '/notifications' },
+      { label: 'Notifications', path: '/notifications', needs: ['notifications.send'] },
+      { label: 'Contact Inquiries', path: '/contact-inquiries', pending: 'contactInquiries', needs: ['registrations.review'] },
     ],
   },
 ]
 
 /** Every page in the menu, in one list. */
 export const navItems: NavPage[] = [navTop, ...navGroups.flatMap((group) => group.items.map((item) => ({ ...item, icon: group.icon }))), navBottom]
+
+/** Whether this admin may see a menu item: a full admin sees all, an admin with a role what its permissions allow. */
+export function canSee(access: { superAdmin: boolean; permissions: string[] } | undefined, item: NavItem) {
+  if (!access || access.superAdmin || !item.needs) return true
+  return item.needs.some((key) => access.permissions.includes(key))
+}

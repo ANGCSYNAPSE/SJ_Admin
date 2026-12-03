@@ -15,6 +15,14 @@ export interface AdminUser {
   avatarUrl?: string | null
   lastLoginAt?: string | null
   createdAt: string
+  /** For the signed-in admin: their admin role and what it allows. No role = a full admin. */
+  admin?: AdminAccess
+}
+
+export interface AdminAccess {
+  superAdmin: boolean
+  role: { id: string; key: string; name: string } | null
+  permissions: string[]
 }
 
 export interface ApiEnvelope<T> {
@@ -113,6 +121,106 @@ export interface EventItem {
   isPublished: boolean
   createdAt: string
   updatedAt: string
+  // Added by the events upgrade (absent until the backend's migration 058 has run)
+  status?: EventPublishStatus
+  phase?: EventPhase
+  publishAt?: string | null
+  state?: string | null
+  city?: string | null
+  area?: string | null
+  registrationOpensAt?: string | null
+  registrationClosesAt?: string | null
+  instructions?: string | null
+  eligibility?: string | null
+  volunteersNeeded?: number
+  artistsNeeded?: number
+  allowAttendees?: boolean
+  audience?: EventAudience[]
+  audienceUsers?: string[]
+  audienceTeam?: EventTeamAudience | null
+  approvalMode?: 'manual' | 'auto'
+  gallery?: string[]
+  customFields?: { label: string; value: string }[]
+  certificateRule?: CertificateRule
+  reviewsEnabled?: boolean
+  cancelReason?: string | null
+  cancelledAt?: string | null
+  announcedAt?: string | null
+  /** "role:status" → how many, e.g. { "attendee:approved": 12 } (admin list only) */
+  counts?: Record<string, number>
+  reviewsWaiting?: number
+}
+
+export type EventPublishStatus = 'draft' | 'published' | 'cancelled'
+export type EventPhase = 'draft' | 'scheduled' | 'upcoming' | 'live' | 'ended' | 'cancelled'
+export type EventAudience = 'all' | 'members' | 'volunteers' | 'artists' | 'team'
+/** Team members to tell about an event: by team, designation and body (with everything below it). */
+export interface EventTeamAudience {
+  teams: ('management' | 'national' | 'international')[]
+  designationIds: string[]
+  bodyId: string | null
+}
+export type CertificateRule = 'none' | 'enrolled' | 'participated' | 'attended' | 'completed'
+export type EventRole = 'attendee' | 'volunteer' | 'artist'
+export type EventRegistrationStatus = 'pending' | 'approved' | 'rejected' | 'cancelled'
+export type Attendance = 'unknown' | 'present' | 'absent'
+
+/** One person's registration for an event, as the team sees it. */
+export interface EventRegistration {
+  id: string
+  eventId: string
+  userId: string
+  role: EventRole
+  status: EventRegistrationStatus
+  attendance: Attendance
+  note: string | null
+  performanceType: string | null
+  adminNote: string | null
+  decidedAt: string | null
+  cancelledBy: 'user' | 'admin' | null
+  cancelledAt: string | null
+  history: { at: string; by: string; action: string }[]
+  createdAt: string
+  fullName: string
+  email: string | null
+  mobile: string | null
+  location: string | null
+  avatarUrl: string | null
+  isMember: boolean
+  memberNo: string | null
+  volunteerSkills: string[] | null
+  volunteerCity: string | null
+  volunteerState: string | null
+  artistType: string | null
+  primarySpecialty: string | null
+  experience: string | null
+}
+
+export interface EventReview {
+  id: string
+  eventId: string
+  rating: number
+  body: string | null
+  images: string[]
+  status: 'pending' | 'published' | 'hidden'
+  createdAt: string
+  fullName: string
+  email: string | null
+  eventTitle?: string
+}
+
+export interface Certificate {
+  id: string
+  number: string
+  userId: string
+  kind: string
+  title: string
+  status: 'issued' | 'revoked'
+  issuedAt: string
+  revokedAt: string | null
+  revokeReason: string | null
+  fullName: string
+  email: string | null
 }
 
 export type AdSlot = 'leaderboard' | 'banner' | 'rectangle'
@@ -230,15 +338,110 @@ export interface ReferralPersonRow {
   code: string
   points: number
   count: number
+  /** Everyone below them, at any depth (after migration 059). */
+  network?: number
+  /** The highest milestone level reached. */
+  milestone?: number | null
   invitedBy: { id: string; name: string } | null
 }
 
-export interface ReferralOverview {
+/** The referral rules. levelPoints[0] = level 1 (whoever owns the code); deeperPoints = every level after the list. */
+export interface ReferralRules {
+  joinerPoints: number
+  levelPoints: number[]
+  deeperPoints: number
+  milestoneBasis: 'network' | 'direct'
+}
+
+/** One latest referral (before the ledger) … */
+export interface LegacyReferralRow {
+  id: string
+  points: number
+  referredPoints?: number
+  code: string
+  createdAt: string
+  referrer: { id: string; name: string }
+  referred: { id: string; name: string }
+}
+
+/** … or one ledger row (after migration 059). */
+export interface LedgerRecentRow {
+  id: string
+  kind: LedgerKind
+  level: number | null
+  points: number
+  reason: string
+  status: 'credited' | 'reversed'
+  createdAt: string
+  user: { id: string; name: string }
+  relatedName: string | null
+  adminName: string | null
+}
+
+export type LedgerKind = 'welcome' | 'referral' | 'milestone' | 'adjustment'
+
+export type ReferralOverview = {
   pointsPerReferral: number
   welcomePoints?: number
+  rules?: ReferralRules
   totals: { referrals: number; points: number; referrers: number }
   people: ReferralPersonRow[]
-  recent: { id: string; points: number; referredPoints?: number; code: string; createdAt: string; referrer: { id: string; name: string }; referred: { id: string; name: string } }[]
+} & ({ ledger: true; recent: LedgerRecentRow[] } | { ledger?: false; recent: LegacyReferralRow[] })
+
+/** A person in the tree, with how many they referred and their whole network. */
+export interface ReferralNode {
+  id: string
+  name: string
+  photoUrl: string | null
+  location: string | null
+  isMember: boolean
+  verified: boolean
+  joinedAt: string
+  direct: number
+  network: number
+}
+
+export interface ReferralMilestone {
+  id?: string
+  level: number
+  name: string
+  target: number
+  points: number
+  benefits: string | null
+  isActive: boolean
+  /** How many people have reached it. */
+  achieved?: number
+}
+
+export interface LedgerEntry {
+  id: string
+  kind: LedgerKind
+  level: number | null
+  points: number
+  reason: string
+  status: 'credited' | 'reversed'
+  counts: boolean
+  createdAt: string
+  relatedUserId: string | null
+  relatedName: string | null
+  sourceUserId: string | null
+  sourceName: string | null
+  adminName: string | null
+  milestone: string | null
+  reversedAt: string | null
+  reversedReason: string | null
+}
+
+export interface ReferralPersonDetail extends ReferralSummary {
+  name: string
+  ledger: boolean
+  network: number
+  levels: number[]
+  milestonePoints?: number
+  adjustments?: number
+  milestones: (ReferralMilestone & { achievedAt: string | null; progress: number })[]
+  upline: { id: string; level: number; name: string; left: boolean }[]
+  entries: LedgerEntry[]
 }
 
 /** A person who registered with someone's code. */

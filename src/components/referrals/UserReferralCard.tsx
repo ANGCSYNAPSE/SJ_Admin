@@ -26,7 +26,12 @@ export function UserReferralCard({ userId }: { userId: string }) {
 
   return (
     <section className="rounded-xl border border-card-border-alt bg-white p-5">
-      <h2 className="mb-4 font-display text-lg font-bold text-maroon">Referrals</h2>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-bold text-maroon">Referrals</h2>
+        <Link to={`/referrals/${userId}`} className="text-[13px] font-semibold text-orange hover:underline">
+          Network, ledger &amp; adjustments
+        </Link>
+      </div>
       {error ? (
         <p className="text-sm text-body">{error}</p>
       ) : !data ? (

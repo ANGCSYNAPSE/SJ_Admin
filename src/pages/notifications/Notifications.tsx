@@ -25,6 +25,7 @@ import {
 import { fetchEvents } from '../../api/events'
 import { fetchBlogPosts } from '../../api/blog'
 import { fetchUsers } from '../../api/users'
+import { TEAM_LABEL, bodyPath, fetchBodies, fetchDesignations, type Designation, type OrgBody, type TeamKey } from '../../api/teams'
 import { apiErrorMessage } from '../../api/client'
 import { formatDateTime } from '../../lib/format'
 import { typeLabel } from '../../lib/registrations'
@@ -113,8 +114,18 @@ const staticLinks = [
 ]
 
 type AudienceMode = 'all' | 'segment' | 'users'
-type Segment = { fee: '' | 'paid' | 'partial' | 'unpaid'; categories: RegistrationType[]; profile: '' | 'incomplete' | 'complete'; registration: '' | 'none' | 'any'; verified: '' | 'yes' | 'no' }
-const emptySegment: Segment = { fee: '', categories: [], profile: '', registration: '', verified: '' }
+type Segment = {
+  fee: '' | 'paid' | 'partial' | 'unpaid'
+  categories: RegistrationType[]
+  profile: '' | 'incomplete' | 'complete'
+  registration: '' | 'none' | 'any'
+  verified: '' | 'yes' | 'no'
+  volunteer: '' | 'yes' | 'no'
+  teams: TeamKey[]
+  designationIds: string[]
+  bodyId: string
+}
+const emptySegment: Segment = { fee: '', categories: [], profile: '', registration: '', verified: '', volunteer: '', teams: [], designationIds: [], bodyId: '' }
 
 const categoryList = Object.keys(typeLabel) as RegistrationType[]
 
@@ -127,6 +138,10 @@ function buildAudience(mode: AudienceMode, segment: Segment, people: AdminUser[]
   if (segment.profile) s.profile = segment.profile
   if (segment.registration) s.registration = segment.registration
   if (segment.verified) s.verified = segment.verified
+  if (segment.volunteer) s.volunteer = segment.volunteer
+  if (segment.teams.length) s.teams = segment.teams
+  if (segment.designationIds.length) s.designationIds = segment.designationIds
+  if (segment.bodyId) s.bodyId = segment.bodyId
   return Object.keys(s).length ? { mode: 'segment', segment: s } : null
 }
 
@@ -143,6 +158,10 @@ function describeAudience(a: Audience, names?: Record<string, string>): string {
   if (s.profile) parts.push(s.profile === 'incomplete' ? 'profile incomplete' : 'profile complete')
   if (s.registration) parts.push(s.registration === 'none' ? 'plain members' : 'any registration')
   if (s.verified) parts.push(s.verified === 'yes' ? 'verified by admin' : 'not verified by admin')
+  if (s.volunteer) parts.push(s.volunteer === 'yes' ? 'volunteers' : 'not volunteers')
+  if (s.teams?.length) parts.push(`in the ${s.teams.map((t) => TEAM_LABEL[t]).join(' / ')}`)
+  if (s.designationIds?.length) parts.push(`${s.designationIds.length} designation${s.designationIds.length === 1 ? '' : 's'}`)
+  if (s.bodyId) parts.push('in one body (and below)')
   return parts.join(', ')
 }
 
@@ -450,7 +469,7 @@ function Compose({ onSent }: { onSent: () => void }) {
             {(
               [
                 ['all', 'Everyone', 'Every devotee on the website'],
-                ['segment', 'A group', 'Filter by fee, registration or profile'],
+                ['segment', 'A group', 'Filter by fee, registration, volunteers or team'],
                 ['users', 'Specific people', 'Pick them by name'],
               ] as const
             ).map(([value, label, hint]) => (
@@ -513,6 +532,16 @@ function Compose({ onSent }: { onSent: () => void }) {
                   ))}
                 </div>
               </Field>
+              <Field label="Volunteers">
+                <div className="flex flex-wrap gap-2">
+                  {([['', 'Either'], ['yes', 'Volunteers only'], ['no', 'Not volunteers']] as const).map(([v, l]) => (
+                    <Chip key={v} active={segment.volunteer === v} onClick={() => setSegment({ ...segment, volunteer: v })}>
+                      {l}
+                    </Chip>
+                  ))}
+                </div>
+              </Field>
+              <TeamAudience segment={segment} onChange={setSegment} />
               <Field label="Admin verification">
                 <div className="flex flex-wrap gap-2">
                   {([['', 'Either'], ['no', 'Not verified yet'], ['yes', 'Verified']] as const).map(([v, l]) => (
@@ -709,5 +738,79 @@ export function Notifications() {
         <History refreshKey={refreshKey} />
       )}
     </div>
+  )
+}
+
+/** Team members only: by team, by designation, and by body (a state, district or department, with everything below it). */
+function TeamAudience({ segment, onChange }: { segment: Segment; onChange: (s: Segment) => void }) {
+  const [data, setData] = useState<{ bodies: OrgBody[]; designations: Designation[] } | null>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([fetchBodies(), fetchDesignations()])
+      .then(([b, designations]) => !cancelled && setData({ bodies: b.bodies, designations }))
+      .catch(() => !cancelled && setFailed(true))
+    return () => {
+      cancelled = true
+    }
+  }, [])
+  const select = 'w-full rounded-lg border border-card-border bg-white px-3 py-2 text-sm text-heading focus:border-orange focus:outline-none'
+  return (
+    <Field label="Team members" hint="(people holding an approved appointment)">
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap gap-2">
+          {(Object.keys(TEAM_LABEL) as TeamKey[]).map((t) => (
+            <Chip key={t} active={segment.teams.includes(t)} onClick={() => onChange({ ...segment, teams: segment.teams.includes(t) ? segment.teams.filter((x) => x !== t) : [...segment.teams, t] })}>
+              {TEAM_LABEL[t]}
+            </Chip>
+          ))}
+        </div>
+        {failed ? (
+          <p className="text-[12px] text-muted">Designations and bodies could not be loaded (the teams update may not be on the database yet).</p>
+        ) : data ? (
+          <div className="grid gap-2 sm:grid-cols-2">
+            <select
+              value=""
+              onChange={(e) => e.target.value && onChange({ ...segment, designationIds: [...new Set([...segment.designationIds, e.target.value])] })}
+              className={select}
+            >
+              <option value="">Add a designation…</option>
+              {data.designations
+                .filter((d) => d.isActive && !segment.designationIds.includes(d.id))
+                .map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+            </select>
+            <select value={segment.bodyId} onChange={(e) => onChange({ ...segment, bodyId: e.target.value })} className={select}>
+              <option value="">Any body</option>
+              {data.bodies
+                .filter((b) => b.isActive && (!segment.teams.length || segment.teams.includes(b.team)))
+                .map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {bodyPath(data.bodies, b.id).map((x) => x.name).join(' / ')}
+                  </option>
+                ))}
+            </select>
+          </div>
+        ) : null}
+        {segment.designationIds.length > 0 && data && (
+          <div className="flex flex-wrap gap-1.5">
+            {segment.designationIds.map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onChange({ ...segment, designationIds: segment.designationIds.filter((x) => x !== id) })}
+                className="rounded-full bg-search-bg px-2.5 py-1 text-[12px] text-heading"
+                title="Remove"
+              >
+                {data.designations.find((d) => d.id === id)?.name ?? 'Designation'} ×
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </Field>
   )
 }

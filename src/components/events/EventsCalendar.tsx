@@ -1,17 +1,12 @@
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { buildMonthGrid, dateKey } from '../../lib/calendar'
-import { computeEventStatus, type EventStatus } from '../../lib/eventStatus'
+import { computeEventStatus, eventStatusStyles } from '../../lib/eventStatus'
 import type { EventItem } from '../../types/api'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-const chipStyles: Record<EventStatus, string> = {
-  draft: 'bg-[#fff9e6] text-[#d39e00]',
-  upcoming: 'bg-orange/10 text-orange',
-  live: 'bg-success/10 text-success',
-  completed: 'bg-muted/10 text-muted',
-}
+const chipStyles = eventStatusStyles
 
 interface EventsCalendarProps {
   events: EventItem[]

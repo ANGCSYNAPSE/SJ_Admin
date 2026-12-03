@@ -3,7 +3,7 @@ import { ChevronDown, LogOut } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router-dom'
 import brandLogo from '../../assets/logo-footer.png'
 import { useAuth } from '../../context/AuthContext'
-import { navBottom, navGroups, navTop, type NavPage } from './navConfig'
+import { canSee, navBottom, navGroups, navTop, type NavPage } from './navConfig'
 import { usePendingCounts } from './usePendingCounts'
 import type { PendingCounts } from '../../api/pending'
 
@@ -36,7 +36,16 @@ function Single({ entry }: { entry: NavPage }) {
 }
 
 function Groups({ pathname, pending }: { pathname: string; pending: PendingCounts | null }) {
-  const current = navGroups.find((g) => g.items.some((i) => within(pathname, i.path)))?.label ?? null
+  const { user } = useAuth()
+  // an admin with a role sees only the pages it allows (the server checks every action too)
+  const groups = navGroups
+    .map((g) => {
+      const items = g.items.filter((i) => canSee(user?.admin, i))
+      // the hint names what the group holds, so it follows what this admin sees
+      return { ...g, items, hint: items.length === g.items.length ? g.hint : items.map((i) => i.label).join(' · ') }
+    })
+    .filter((g) => g.items.length > 0)
+  const current = groups.find((g) => g.items.some((i) => within(pathname, i.path)))?.label ?? null
   // One group is open at a time. Moving to a page opens its group; the admin can open or close any other.
   const [state, setState] = useState({ at: current, open: current })
   const open = state.at === current ? state.open : current
@@ -44,7 +53,7 @@ function Groups({ pathname, pending }: { pathname: string; pending: PendingCount
 
   return (
     <>
-      {navGroups.map((group) => {
+      {groups.map((group) => {
         const Icon = group.icon
         const expanded = open === group.label
         const here = current === group.label

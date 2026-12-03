@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { AdminLayout } from './components/layout/AdminLayout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { Dashboard } from './pages/dashboard/Dashboard'
@@ -9,6 +9,7 @@ import { BlogPosts } from './pages/blog/BlogPosts'
 import { BlogPostForm } from './pages/blog/BlogPostForm'
 import { Events } from './pages/events/Events'
 import { EventForm } from './pages/events/EventForm'
+import { EventManage } from './pages/events/EventManage'
 import { Users } from './pages/users/Users'
 import { UserForm } from './pages/users/UserForm'
 import { Ads } from './pages/ads/Ads'
@@ -23,6 +24,11 @@ import { Gallery } from './pages/gallery/Gallery'
 import { UserDetail } from './pages/users/UserDetail'
 import { ContactInquiries } from './pages/contact/ContactInquiries'
 import { Referrals } from './pages/referrals/Referrals'
+import { ReferralPerson } from './pages/referrals/ReferralPerson'
+import { Teams } from './pages/teams/Teams'
+import { Certificates } from './pages/certificates/Certificates'
+import { SevaActivities } from './pages/seva/SevaActivities'
+import { AdminRoles } from './pages/roles/AdminRoles'
 import { Sevas } from './pages/sevas/Sevas'
 import { SevaCards } from './pages/sevas/SevaCards'
 import { ComingSoon } from './pages/ComingSoon'
@@ -39,7 +45,7 @@ const categoryPages: { path: string; types: RegistrationType[] }[] = [
 
 const builtPaths = new Set([
   '/', '/blog-posts', '/events', '/users', '/advertisement', '/registrations', '/payments', '/notifications', '/verification',
-  '/volunteers', '/gallery', '/contact-inquiries', '/referrals', '/donations', '/seva-cards', ...categoryPages.map((page) => page.path),
+  '/volunteers', '/gallery', '/contact-inquiries', '/referrals', '/teams', '/certificates', '/seva-activities', '/roles', '/donations', '/seva-cards', ...categoryPages.map((page) => page.path),
 ])
 const placeholderPaths = navItems.map((item) => item.path).filter((path) => !builtPaths.has(path))
 
@@ -69,6 +75,12 @@ function App() {
           ))}
           <Route path="/contact-inquiries" element={<ContactInquiries />} />
           <Route path="/referrals" element={<Referrals />} />
+          <Route path="/referrals/:userId" element={<ReferralPerson />} />
+          <Route path="/teams" element={<Teams />} />
+          <Route path="/certificates" element={<Certificates />} />
+          <Route path="/seva-activities" element={<SevaActivities />} />
+          <Route path="/roles" element={<AdminRoles />} />
+          <Route path="/team-leadership" element={<Navigate to="/teams" replace />} />
           <Route path="/donations" element={<Sevas />} />
           <Route path="/seva-cards" element={<SevaCards />} />
           <Route path="/payments" element={<Payments />} />
@@ -80,6 +92,7 @@ function App() {
           <Route path="/events" element={<Events />} />
           <Route path="/events/new" element={<EventForm />} />
           <Route path="/events/:id/edit" element={<EventForm />} />
+          <Route path="/events/:id/manage" element={<EventManage />} />
           {placeholderPaths.map((path) => (
             <Route key={path} path={path} element={<ComingSoon />} />
           ))}

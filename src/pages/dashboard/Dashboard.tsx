@@ -16,6 +16,7 @@ import { useAuth } from '../../context/AuthContext'
 import { StatCard } from '../../components/dashboard/StatCard'
 import { DonationTrendChart } from '../../components/dashboard/DonationTrendChart'
 import { ActivityFeed } from '../../components/dashboard/ActivityFeed'
+import { PlatformOverview } from '../../components/dashboard/PlatformOverview'
 import { formatCount, formatRupeesShort } from '../../lib/format'
 import type { DashboardPayload } from '../../types/api'
 import { Loader } from '../../components/ui/Loader'
@@ -94,6 +95,8 @@ export function Dashboard() {
           </button>
         </div>
       </div>
+
+      <PlatformOverview />
 
       <div className="flex flex-col gap-4">
         <div className="flex gap-4">
