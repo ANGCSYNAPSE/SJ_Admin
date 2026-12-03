@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { DateTimePicker } from '../ui/DateTimePicker'
 import { Loader2, Lock, X } from 'lucide-react'
 import { editSeva, recordSeva, type Seva, type SevaChanges, type SevaMethod } from '../../api/sevas'
 import { apiErrorMessage, apiFieldErrors } from '../../api/client'
@@ -232,7 +233,7 @@ export function SevaDrawer({ seva, users, kinds, onClose, onSaved }: { seva: Sev
               <input type="number" min={1} step="any" required={!online} disabled={online} value={form.amount} onChange={(e) => set('amount', e.target.value)} className={input} />
             </Field>
             <Field label="Received on" error={errors.receivedOn}>
-              <input type="date" max={today()} disabled={online} value={form.receivedOn} onChange={(e) => set('receivedOn', e.target.value)} className={input} />
+              <DateTimePicker max={today()} disabled={online} value={form.receivedOn} onChange={(v) => set('receivedOn', v)} />
             </Field>
             {online ? (
               <p className="col-span-2 flex items-center gap-2 text-[12px] text-body">

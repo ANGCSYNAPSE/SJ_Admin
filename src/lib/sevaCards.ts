@@ -10,7 +10,42 @@ export interface SevaCard {
   offerings: { amount: number; label: string }[]
   /** The card's own colours: [light, deep]. */
   tone: [string, string]
+  /** A card the team added here (not one of the website's own). */
+  custom?: boolean
+  /** Its one line on the website (added cards only). */
+  tagline?: string
+  /** The symbol the website draws on it (added cards only). */
+  icon?: SevaIcon
 }
+
+/** The symbols the website can draw on a card, with what they show. */
+export const SEVA_ICONS = [
+  { key: 'diya', label: 'Diya (lamp)' },
+  { key: 'thali', label: 'Thali (meal)' },
+  { key: 'cow', label: 'Cow' },
+  { key: 'book', label: 'Book' },
+  { key: 'kalash', label: 'Kalash (water)' },
+  { key: 'paduka', label: 'Paduka (footwear)' },
+  { key: 'health', label: 'Health' },
+  { key: 'ambulance', label: 'Ambulance' },
+  { key: 'elder', label: 'Elder' },
+  { key: 'shelter', label: 'Shelter' },
+] as const
+export type SevaIcon = (typeof SEVA_ICONS)[number]['key']
+
+/** Colour pairs a new card can take: [light, deep]. */
+export const SEVA_TONES: [string, string][] = [
+  ['#f59e3b', '#c2570c'],
+  ['#6fbf5a', '#2f6f2a'],
+  ['#5aa2f0', '#1f4f9e'],
+  ['#38c2c7', '#0b6f78'],
+  ['#e07a8a', '#a02a43'],
+  ['#52c1a0', '#136f55'],
+  ['#ef6a5a', '#a52118'],
+  ['#b48be6', '#5c3a99'],
+  ['#7d8fe0', '#2c3a8c'],
+  ['#f2b53f', '#9a5b00'],
+]
 
 export const SEVA_CARDS: SevaCard[] = [
   {
@@ -145,15 +180,41 @@ export const SEVA_CARDS: SevaCard[] = [
   },
 ]
 
-/** What the team has changed on a card. Anything left out is as written above. */
-export type SevaCardChange = Partial<Pick<SevaCard, 'title' | 'hindi' | 'about' | 'offerings'>>
+/** What the team has changed on a card, or the whole of a card it added. Anything left out is as written above. */
+export type SevaCardChange = Partial<Pick<SevaCard, 'title' | 'hindi' | 'about' | 'offerings' | 'custom' | 'tagline' | 'icon' | 'tone'>>
 export type SevaCardChanges = Record<string, SevaCardChange>
 
-/** The cards as the website shows them. */
-export const cardsWith = (changes: SevaCardChanges) => SEVA_CARDS.map((card) => ({ ...card, ...changes[card.slug] }))
+const isOwn = (slug: string) => SEVA_CARDS.some((c) => c.slug === slug)
 
-/** Only what differs from the card's own wording, so the rest keeps following the website. */
+/** The cards as the website shows them: its own (with changes), then the ones the team added, with "Seva of Own Wish" last. */
+export function cardsWith(changes: SevaCardChanges): SevaCard[] {
+  const own = SEVA_CARDS.map((card) => {
+    const { custom: _custom, tagline: _tagline, icon: _icon, tone: _tone, ...change } = changes[card.slug] ?? {}
+    return { ...card, ...change }
+  })
+  const added = Object.entries(changes)
+    .filter(([slug, c]) => c.custom && !isOwn(slug) && c.title && c.offerings?.length)
+    .map(([slug, c]): SevaCard => ({
+      slug,
+      title: c.title ?? '',
+      hindi: c.hindi ?? '',
+      about: c.about ?? '',
+      offerings: c.offerings ?? [],
+      tone: c.tone ?? SEVA_TONES[0],
+      custom: true,
+      tagline: c.tagline,
+      icon: c.icon ?? 'diya',
+    }))
+  const wish = own.filter((c) => c.slug === 'your-choice')
+  return [...own.filter((c) => c.slug !== 'your-choice'), ...added, ...wish]
+}
+
+/** Only what differs from the card's own wording, so the rest keeps following the website. An added card is sent whole. */
 export function changesFrom(card: SevaCard): SevaCardChange {
+  if (card.custom) {
+    const { title, hindi, about, offerings, tone, icon, tagline } = card
+    return { custom: true, title, hindi, about, offerings, tone, icon: icon ?? 'diya', ...(tagline ? { tagline } : {}) }
+  }
   const usual = SEVA_CARDS.find((c) => c.slug === card.slug)
   if (!usual) return {}
   const change: SevaCardChange = {}
@@ -162,4 +223,12 @@ export function changesFrom(card: SevaCard): SevaCardChange {
   if (card.about !== usual.about) change.about = card.about
   if (JSON.stringify(card.offerings) !== JSON.stringify(usual.offerings)) change.offerings = card.offerings
   return change
+}
+
+/** A web-address name for a new card from its title ("Deep Daan Seva" -> "deep-daan-seva"), not already taken. */
+export function slugFor(title: string, taken: string[]): string {
+  const base = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'seva'
+  let slug = base
+  for (let n = 2; taken.includes(slug); n++) slug = `${base}-${n}`
+  return slug
 }

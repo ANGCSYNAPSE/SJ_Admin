@@ -8,6 +8,7 @@ import { slugify } from '../../lib/slug'
 import { stripHtml } from '../../lib/html'
 import { RichTextEditor } from '../../components/ui/RichTextEditor'
 import { TagInput } from '../../components/ui/TagInput'
+import { DateTimePicker } from '../../components/ui/DateTimePicker'
 import type { CertificateRule, EventAudience, EventItem, EventTeamAudience as TeamAudienceValue } from '../../types/api'
 import { EventTeamAudience } from '../../components/events/EventTeamAudience'
 import { Loader } from '../../components/ui/Loader'
@@ -395,25 +396,13 @@ export function EventForm() {
             <label className={`flex items-center gap-1 ${labelClass}`} htmlFor="event-start">
               Date &amp; Time - Start {requiredMark}
             </label>
-            <input
-              id="event-start"
-              type="datetime-local"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className={inputClass}
-            />
+            <DateTimePicker id="event-start" withTime value={startDate} onChange={setStartDate} clearable={false} />
           </div>
           <div className="flex flex-col gap-1.5">
             <label className={`flex items-center gap-1 ${labelClass}`} htmlFor="event-end">
               Date &amp; Time - End {requiredMark}
             </label>
-            <input
-              id="event-end"
-              type="datetime-local"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className={inputClass}
-            />
+            <DateTimePicker id="event-end" withTime min={startDate || undefined} value={endDate} onChange={setEndDate} clearable={false} />
           </div>
         </div>
 
@@ -497,43 +486,18 @@ export function EventForm() {
             <label className={labelClass} htmlFor="event-reg-open">
               Registration Opens
             </label>
-            <input
-              id="event-reg-open"
-              type="datetime-local"
-              value={registrationOpensAt}
-              onChange={(e) => setRegistrationOpensAt(e.target.value)}
-              className={inputClass}
-            />
+            <DateTimePicker id="event-reg-open" withTime value={registrationOpensAt} onChange={setRegistrationOpensAt} />
             <p className="text-[11px] text-muted">Blank: as soon as the event is published.</p>
           </div>
           <div className="flex flex-col gap-1.5">
             <label className={labelClass} htmlFor="event-reg-close">
               Registration Closes
             </label>
-            <input
-              id="event-reg-close"
-              type="datetime-local"
-              value={registrationClosesAt}
-              onChange={(e) => setRegistrationClosesAt(e.target.value)}
-              className={inputClass}
-            />
+            <DateTimePicker id="event-reg-close" withTime value={registrationClosesAt} onChange={setRegistrationClosesAt} />
             <p className="text-[11px] text-muted">Blank: until the event ends.</p>
           </div>
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label className={labelClass} htmlFor="event-eligibility">
-            Eligibility
-          </label>
-          <textarea
-            id="event-eligibility"
-            value={eligibility}
-            onChange={(e) => setEligibility(e.target.value)}
-            rows={2}
-            className={`${inputClass} resize-none`}
-            placeholder="e.g. Volunteers aged 18+; artists with stage experience"
-          />
-        </div>
       </SectionCard>
 
       <SectionCard title="Description & Media" description="Rich description and featured image for the event listing.">
@@ -668,7 +632,7 @@ export function EventForm() {
             <label className={labelClass} htmlFor="event-publish-at">
               Show on the website from
             </label>
-            <input id="event-publish-at" type="datetime-local" value={publishAt} onChange={(e) => setPublishAt(e.target.value)} className={inputClass} />
+            <DateTimePicker id="event-publish-at" withTime value={publishAt} onChange={setPublishAt} />
             <p className="text-[11px] text-muted">Blank: as soon as you publish.</p>
           </div>
           <div className="flex flex-col gap-1.5">

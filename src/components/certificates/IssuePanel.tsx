@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { DateTimePicker } from '../ui/DateTimePicker'
 import { Loader2, Search, X } from 'lucide-react'
 import { apiErrorMessage } from '../../api/client'
 import { fetchUsers } from '../../api/users'
@@ -233,7 +234,7 @@ export function IssuePanel({ setup, onIssued }: { setup: CertificateSetup; onIss
         <div className="grid gap-3 sm:grid-cols-3">
           <label className={label}>
             Date it records
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={input} />
+            <DateTimePicker clearable={false} value={date} onChange={setDate} />
           </label>
           <label className={label}>
             Template

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { DateTimePicker } from '../../components/ui/DateTimePicker'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronDown, ImagePlus, Loader2, X } from 'lucide-react'
 import { createAd, fetchAd, fetchAds, updateAd, type AdInput } from '../../api/ads'
@@ -295,13 +296,13 @@ export function AdForm() {
               <label className={labelClass} htmlFor="ad-start">
                 Start Date
               </label>
-              <input id="ad-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={inputClass} />
+              <DateTimePicker id="ad-start" value={startDate} onChange={setStartDate} />
             </div>
             <div className="flex flex-1 flex-col gap-1.5">
               <label className={labelClass} htmlFor="ad-end">
                 End Date
               </label>
-              <input id="ad-end" type="date" min={startDate || undefined} value={endDate} onChange={(e) => setEndDate(e.target.value)} className={inputClass} />
+              <DateTimePicker id="ad-end" min={startDate || undefined} value={endDate} onChange={setEndDate} />
             </div>
           </div>
 

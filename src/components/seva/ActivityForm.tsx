@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DateTimePicker } from '../ui/DateTimePicker'
 import { Loader2, UploadCloud, X } from 'lucide-react'
 import { apiErrorMessage, resolveUploadUrl } from '../../api/client'
 import { uploadFile } from '../../api/uploads'
@@ -96,11 +97,11 @@ export function ActivityForm({ activity, onClose, onSaved }: { activity: SevaAct
           </label>
           <label className={label}>
             Starts
-            <input type="datetime-local" value={toLocal(form.startsAt)} onChange={(e) => set({ startsAt: fromLocal(e.target.value) ?? '' })} className={input} />
+            <DateTimePicker withTime clearable={false} value={toLocal(form.startsAt)} onChange={(v) => set({ startsAt: fromLocal(v) ?? '' })} />
           </label>
           <label className={label}>
             Ends (optional)
-            <input type="datetime-local" value={toLocal(form.endsAt)} onChange={(e) => set({ endsAt: fromLocal(e.target.value) })} className={input} />
+            <DateTimePicker withTime value={toLocal(form.endsAt)} onChange={(v) => set({ endsAt: fromLocal(v) })} />
           </label>
           <label className={label}>
             Place
