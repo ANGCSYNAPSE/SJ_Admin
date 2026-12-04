@@ -343,6 +343,25 @@ export interface ReferralPersonRow {
   /** The highest milestone level reached. */
   milestone?: number | null
   invitedBy: { id: string; name: string } | null
+  /** Where the points came from (after the backend update). */
+  breakdown?: PointsBreakdown
+  /** The main account at the top of the tree. */
+  isMain?: boolean
+}
+
+/** One source of points: how many entries and how many points. */
+export interface PointsPart {
+  points: number
+  count: number
+}
+
+/**
+ * Where a balance came from. welcome = joining with someone's code; direct = people who used their own code; chain = people
+ * further down their network; main = the main account's share of every new person; milestone, seva, adjustment (by the team).
+ */
+export interface PointsBreakdown {
+  total: number
+  parts: Record<'welcome' | 'direct' | 'chain' | 'main' | 'milestone' | 'seva' | 'adjustment', PointsPart>
 }
 
 /** The referral rules. levelPoints[0] = level 1 (whoever owns the code); deeperPoints = every level after the list. */
@@ -351,6 +370,10 @@ export interface ReferralRules {
   levelPoints: number[]
   deeperPoints: number
   milestoneBasis: 'network' | 'direct'
+  /** The main account at the top of the tree (an admin); null = the first full admin. */
+  rootUserId?: string | null
+  /** What the main account earns for every new person anywhere in the tree. */
+  rootPoints?: number
 }
 
 /** One latest referral (before the ledger) … */
@@ -378,7 +401,7 @@ export interface LedgerRecentRow {
   adminName: string | null
 }
 
-export type LedgerKind = 'welcome' | 'referral' | 'milestone' | 'adjustment'
+export type LedgerKind = 'welcome' | 'referral' | 'milestone' | 'adjustment' | 'seva' | 'network'
 
 export type ReferralOverview = {
   pointsPerReferral: number
@@ -386,6 +409,9 @@ export type ReferralOverview = {
   rules?: ReferralRules
   totals: { referrals: number; points: number; referrers: number }
   people: ReferralPersonRow[]
+  /** Everyone's points added up, by where they came from. */
+  breakdown?: PointsBreakdown
+  mainAccount?: { id: string; name: string | null } | null
 } & ({ ledger: true; recent: LedgerRecentRow[] } | { ledger?: false; recent: LegacyReferralRow[] })
 
 /** A person in the tree, with how many they referred and their whole network. */
@@ -399,6 +425,12 @@ export interface ReferralNode {
   joinedAt: string
   direct: number
   network: number
+  /** Their points (after the backend update). */
+  points?: number
+  /** false = joined without a code (placed under the main account). */
+  viaCode?: boolean
+  role?: UserRole
+  isMain?: boolean
 }
 
 export interface ReferralMilestone {
@@ -439,6 +471,8 @@ export interface ReferralPersonDetail extends ReferralSummary {
   levels: number[]
   milestonePoints?: number
   adjustments?: number
+  breakdown?: PointsBreakdown
+  isMain?: boolean
   milestones: (ReferralMilestone & { achievedAt: string | null; progress: number })[]
   upline: { id: string; level: number; name: string; left: boolean }[]
   entries: LedgerEntry[]

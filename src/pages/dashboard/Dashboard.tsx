@@ -5,12 +5,14 @@ import {
   FileText,
   Heart,
   MessageSquare,
+  MonitorPlay,
   SquarePen,
   User,
   Users,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { fetchDashboard } from '../../api/dashboard'
+import { fetchSiteSettings } from '../../api/settings'
 import { apiErrorMessage } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
 import { StatCard } from '../../components/dashboard/StatCard'
@@ -85,14 +87,7 @@ export function Dashboard() {
           >
             Create Event
           </Link>
-          <button
-            type="button"
-            disabled
-            title="Coming soon"
-            className="cursor-not-allowed rounded-lg border border-header-border bg-white px-4 py-2.5 text-xs font-semibold text-heading opacity-60"
-          >
-            Sync Live Aarti
-          </button>
+          <LiveAartiButton />
         </div>
       </div>
 
@@ -179,5 +174,31 @@ export function Dashboard() {
         <ActivityFeed items={activity} />
       </div>
     </div>
+  )
+}
+
+/** Opens the temple's live aarti on YouTube (the address is set in Settings → Live darshan). */
+function LiveAartiButton() {
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    fetchSiteSettings()
+      .then((s) => !cancelled && setUrl(s.darshan.liveUrl || null))
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [])
+  const className = 'flex items-center gap-1.5 rounded-lg border border-header-border bg-white px-4 py-2.5 text-xs font-semibold text-heading transition-colors hover:bg-search-bg'
+  return url ? (
+    <a href={url} target="_blank" rel="noreferrer" className={className} title="Opens the temple's live aarti on YouTube">
+      <MonitorPlay size={14} className="text-orange" />
+      Watch Live Aarti
+    </a>
+  ) : (
+    <Link to="/settings#darshan" className={className} title="Set the live darshan address in Settings">
+      <MonitorPlay size={14} className="text-orange" />
+      Set up Live Aarti
+    </Link>
   )
 }

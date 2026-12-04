@@ -32,6 +32,7 @@ import { AdminRoles } from './pages/roles/AdminRoles'
 import { Sevas } from './pages/sevas/Sevas'
 import { SevaCards } from './pages/sevas/SevaCards'
 import { ComingSoon } from './pages/ComingSoon'
+import { Settings } from './pages/settings/Settings'
 import { navItems } from './components/layout/navConfig'
 import type { RegistrationType } from './types/api'
 
@@ -45,7 +46,7 @@ const categoryPages: { path: string; types: RegistrationType[] }[] = [
 
 const builtPaths = new Set([
   '/', '/blog-posts', '/events', '/users', '/advertisement', '/registrations', '/payments', '/notifications', '/verification',
-  '/volunteers', '/gallery', '/contact-inquiries', '/referrals', '/teams', '/certificates', '/seva-activities', '/roles', '/donations', '/seva-cards', ...categoryPages.map((page) => page.path),
+  '/volunteers', '/gallery', '/contact-inquiries', '/referrals', '/teams', '/certificates', '/seva-activities', '/roles', '/donations', '/seva-cards', '/settings', ...categoryPages.map((page) => page.path),
 ])
 const placeholderPaths = navItems.map((item) => item.path).filter((path) => !builtPaths.has(path))
 
@@ -89,6 +90,7 @@ function App() {
           <Route path="/volunteers" element={<Volunteers />} />
           <Route path="/gallery" element={<Gallery />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/settings" element={<Settings />} />
           <Route path="/events" element={<Events />} />
           <Route path="/events/new" element={<EventForm />} />
           <Route path="/events/:id/edit" element={<EventForm />} />

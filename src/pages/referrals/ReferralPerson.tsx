@@ -1,20 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Award, Loader2, Undo2 } from 'lucide-react'
-import { adjustReferralPoints, fetchUserReferrals, reverseLedgerEntry } from '../../api/referrals'
-import { apiErrorMessage } from '../../api/client'
+import { Award, Check, Loader2, Pencil, Undo2, X } from 'lucide-react'
+import { adjustReferralPoints, changeReferralCode, fetchUserReferrals, reverseLedgerEntry } from '../../api/referrals'
+import { apiErrorMessage, apiFieldErrors } from '../../api/client'
 import { formatDate, formatDateTime } from '../../lib/format'
 import { Loader } from '../../components/ui/Loader'
 import { useToast } from '../../components/ui/Toast'
 import { ReferralTree } from '../../components/referrals/ReferralTree'
-import type { LedgerEntry, ReferralPersonDetail } from '../../types/api'
-
-const KIND_LABEL: Record<LedgerEntry['kind'], string> = {
-  welcome: 'Welcome',
-  referral: 'Referral',
-  milestone: 'Milestone',
-  adjustment: 'Adjustment',
-}
+import { BreakdownList, EntryTag, InfoTip, PointsLegend } from '../../components/referrals/PointsInfo'
+import type { LedgerEntry, ReferralNode, ReferralPersonDetail } from '../../types/api'
 
 /**
  * One person's referrals, as only the admin sees them: who is above them, their network one branch at a time, every
@@ -29,6 +23,8 @@ export function ReferralPerson() {
   const [points, setPoints] = useState('')
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
+  const [newCode, setNewCode] = useState<string | null>(null)
+  const [codeError, setCodeError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -39,6 +35,27 @@ export function ReferralPerson() {
       cancelled = true
     }
   }, [userId, attempt])
+
+  // their own card at the top of their tree
+  const top = useMemo<ReferralNode | undefined>(
+    () =>
+      data
+        ? {
+            id: userId,
+            name: data.name,
+            photoUrl: null,
+            location: null,
+            isMember: false,
+            verified: false,
+            joinedAt: '',
+            direct: data.levels[0] ?? data.count,
+            network: data.network,
+            points: data.points,
+            isMain: data.isMain,
+          }
+        : undefined,
+    [data, userId],
+  )
 
   if (error) return <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
   if (!data) return <Loader label="Loading…" />
@@ -76,11 +93,33 @@ export function ReferralPerson() {
     }
   }
 
+  async function saveCode() {
+    if (newCode === null) return
+    setBusy('code')
+    setCodeError(null)
+    try {
+      const result = await changeReferralCode(userId, newCode)
+      toast.success(result.message || `Code changed to ${result.code}. The old code still works.`)
+      setNewCode(null)
+      setAttempt((a) => a + 1)
+    } catch (err) {
+      setCodeError(apiFieldErrors(err).code ?? apiErrorMessage(err, 'Could not change the code.'))
+    } finally {
+      setBusy(null)
+    }
+  }
+
   const stats = [
-    { label: 'Points', value: data.points },
-    { label: 'Referred directly', value: data.count },
-    { label: 'Whole network', value: data.network },
-    { label: 'Milestones reached', value: data.milestones.filter((m) => m.achievedAt).length },
+    { label: 'Points', value: data.points, tip: data.breakdown ? <BreakdownList breakdown={data.breakdown} /> : 'All their points.' },
+    { label: 'Referred directly', value: data.count, tip: 'People who registered with their own code (level 1).' },
+    {
+      label: 'Whole network',
+      value: data.network,
+      tip: data.isMain
+        ? 'The main account: everyone is below it. People who joined without a code are directly under it.'
+        : 'Everyone below them at every level.',
+    },
+    { label: 'Milestones reached', value: data.milestones.filter((m) => m.achievedAt).length, tip: 'Network-size milestones they have reached.' },
   ]
 
   return (
@@ -90,14 +129,46 @@ export function ReferralPerson() {
           <Link to="/referrals" className="text-xs font-semibold text-muted hover:text-orange">
             ← Refer &amp; Earn
           </Link>
-          <h1 className="mt-1 text-xl font-semibold text-heading">{data.name}</h1>
-          <p className="text-[13px] text-body">
-            Code <span className="font-mono font-semibold tracking-wider text-heading">{data.code}</span>
-            {' · '}
-            <Link to={`/users/${userId}`} className="text-orange hover:underline">
-              Open account
-            </Link>
-          </p>
+          <h1 className="mt-1 flex items-center gap-2 text-xl font-semibold text-heading">
+            {data.name}
+            {data.isMain && <span className="rounded bg-[#f3e8ff] px-2 py-0.5 text-[11px] font-bold text-[#6b21a8]">Main account · top of the tree</span>}
+          </h1>
+          {newCode === null ? (
+            <p className="flex flex-wrap items-center gap-1.5 text-[13px] text-body">
+              Code <span className="font-mono font-semibold tracking-wider text-heading">{data.code}</span>
+              <button type="button" onClick={() => setNewCode(data.code)} title="Change their referral code" className="text-muted hover:text-orange">
+                <Pencil size={13} />
+              </button>
+              {' · '}
+              <Link to={`/users/${userId}`} className="text-orange hover:underline">
+                Open account
+              </Link>
+            </p>
+          ) : (
+            <div className="mt-1 flex flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <input
+                  autoFocus
+                  onFocus={(e) => e.currentTarget.select()}
+                  value={newCode}
+                  maxLength={12}
+                  onChange={(e) => setNewCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+                  onKeyDown={(e) => e.key === 'Enter' && saveCode()}
+                  aria-label="New referral code"
+                  className="w-44 rounded-lg border border-card-border px-3 py-1.5 font-mono text-sm tracking-wider focus:border-orange focus:outline-none"
+                />
+                <button type="button" onClick={saveCode} disabled={busy === 'code'} title="Save the code" className="flex size-8 items-center justify-center rounded-lg bg-orange text-white disabled:opacity-60">
+                  {busy === 'code' ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
+                </button>
+                <button type="button" onClick={() => { setNewCode(null); setCodeError(null) }} title="Cancel" className="flex size-8 items-center justify-center rounded-lg border border-card-border text-muted">
+                  <X size={14} />
+                </button>
+              </div>
+              <p className={`text-[12px] ${codeError ? 'text-red-600' : 'text-muted'}`}>
+                {codeError ?? '6 to 12 letters and numbers. Their old code keeps working for them, and nobody else can take it.'}
+              </p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -110,11 +181,28 @@ export function ReferralPerson() {
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label} className="rounded-xl border border-card-border-alt bg-white px-4 py-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">{s.label}</p>
+            <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
+              {s.label}
+              <InfoTip label={`About “${s.label}”`}>{s.tip}</InfoTip>
+            </p>
             <p className="text-xl font-semibold text-heading">{s.value.toLocaleString('en-IN')}</p>
           </div>
         ))}
       </div>
+
+      {data.breakdown && (
+        <section className="rounded-xl border border-card-border-alt bg-white p-5">
+          <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-bold text-maroon">
+            Where the {data.points.toLocaleString('en-IN')} points came from
+            <InfoTip label="What each kind of points means">
+              <PointsLegend />
+            </InfoTip>
+          </h2>
+          <div className="max-w-xl text-[13px]">
+            <BreakdownList breakdown={data.breakdown} />
+          </div>
+        </section>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-6">
@@ -125,7 +213,7 @@ export function ReferralPerson() {
                 {data.levels.map((n, i) => `Level ${i + 1}: ${n}`).join(' · ')}
               </p>
             )}
-            <ReferralTree root={userId} />
+            <ReferralTree top={top} />
           </section>
 
           <section className="rounded-xl border border-card-border-alt bg-white">
@@ -149,14 +237,11 @@ export function ReferralPerson() {
                       <tr key={e.id} className={`border-t border-card-border-alt ${e.counts ? '' : 'opacity-50'}`}>
                         <td className="whitespace-nowrap px-4 py-2.5 text-body">{formatDateTime(e.createdAt)}</td>
                         <td className="px-4 py-2.5">
-                          <span className="rounded bg-search-bg px-1.5 py-0.5 text-[11px] font-semibold text-heading">
-                            {KIND_LABEL[e.kind]}
-                            {e.level ? ` L${e.level}` : ''}
-                          </span>
+                          <EntryTag kind={e.kind} level={e.level} />
                         </td>
                         <td className="px-4 py-2.5 text-body">
                           {e.reason}
-                          {e.relatedName && e.kind === 'referral' && (
+                          {e.relatedName && (e.kind === 'referral' || e.kind === 'network') && (
                             <span className="block text-[11px] text-muted">
                               {e.relatedName}
                               {e.sourceName && e.level && e.level > 1 ? ` (via ${e.sourceName})` : ''}

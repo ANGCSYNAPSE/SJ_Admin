@@ -49,13 +49,19 @@ export async function saveReferralMilestones(milestones: ReferralMilestone[]) {
 
 /** Pays whatever earlier referrals have not paid under today's rules. Nothing is paid twice. */
 export async function recalculateReferrals() {
-  const res = await api.post<ApiEnvelope<{ credited: number; points: number; milestones: number }>>('/admin/referrals/recalculate')
+  const res = await api.post<ApiEnvelope<{ credited: number; points: number; milestones: number; mainAccount?: number }>>('/admin/referrals/recalculate')
   return res.data.message
 }
 
 export async function adjustReferralPoints(userId: string, points: number, reason: string) {
   const res = await api.post<ApiEnvelope<LedgerEntry>>(`/admin/referrals/${userId}/adjust`, { points, reason })
   return res.data.data
+}
+
+/** Gives someone a new referral code. Their old code keeps working for them. */
+export async function changeReferralCode(userId: string, code: string) {
+  const res = await api.patch<ApiEnvelope<{ code: string; previous: string | null; link: string }>>(`/admin/referrals/${userId}/code`, { code })
+  return { ...res.data.data, message: res.data.message }
 }
 
 export async function reverseLedgerEntry(entryId: string, reason: string) {

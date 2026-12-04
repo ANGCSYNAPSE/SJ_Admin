@@ -50,6 +50,9 @@ api.interceptors.response.use((response) => {
   return response
 })
 
+/** Fired on `window` when a request finds the session gone; AuthContext then signs the admin out. */
+export const SESSION_ENDED = 'auth:session-ended'
+
 let accessToken: string | null = null
 let refreshPromise: Promise<string | null> | null = null
 
@@ -101,7 +104,9 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const original = error.config as (InternalAxiosRequestConfig & { _retried?: boolean }) | undefined
+    const original = error.config as
+      | (InternalAxiosRequestConfig & { _retried?: boolean; _waited?: boolean })
+      | undefined
     const isAuthRoute = original?.url?.includes('/auth/login') || original?.url?.includes('/auth/refresh')
 
     if (error.response?.status === 401 && original && !original._retried && !isAuthRoute) {
@@ -114,6 +119,19 @@ api.interceptors.response.use(
         original.headers.set('Authorization', `Bearer ${token}`)
         return api(original)
       }
+      // The session is gone: signed out elsewhere, or the account was deleted or blocked. Leave the panel at once.
+      window.dispatchEvent(new Event(SESSION_ENDED))
+    }
+
+    // "Too many requests" on a read: wait as long as the server asks (at most 5 seconds) and try once more,
+    // so a short burst does not show an error on the page.
+    const method = original?.method?.toLowerCase()
+    if (error.response?.status === 429 && original && !original._waited && (method === 'get' || method === undefined)) {
+      original._waited = true
+      const asked = Number(error.response.headers?.['retry-after'])
+      const waitMs = Math.min(Number.isFinite(asked) && asked > 0 ? asked * 1000 : 2000, 5000)
+      await new Promise((resolve) => setTimeout(resolve, waitMs))
+      return api(original)
     }
 
     return Promise.reject(error)

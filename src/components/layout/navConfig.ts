@@ -99,7 +99,7 @@ export const navGroups: NavGroup[] = [
       { label: 'Temples', path: '/temples', pending: 'temples', needs: ['registrations.review'] },
       { label: 'Dharamshalas', path: '/dharamshalas', pending: 'dharamshalas', needs: ['registrations.review'] },
       { label: 'Organisations', path: '/organisations', pending: 'organisations', needs: ['registrations.review', 'content.manage'] },
-      { label: 'Communities', path: '/communities', needs: ['content.manage'] },
+      // Communities: mandals and groups are listed under Organisations
       // { label: 'Products', path: '/products' },
     ],
   },

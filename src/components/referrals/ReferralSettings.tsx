@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Loader2, Plus, RefreshCw, X } from 'lucide-react'
 import { fetchReferralMilestones, fetchReferralRules, recalculateReferrals, saveReferralMilestones, saveReferralRules } from '../../api/referrals'
+import { fetchUsers } from '../../api/users'
 import { apiErrorMessage } from '../../api/client'
 import { useToast } from '../../components/ui/Toast'
 import { Loader } from '../../components/ui/Loader'
-import type { ReferralMilestone, ReferralRules } from '../../types/api'
+import type { AdminUser, ReferralMilestone, ReferralRules } from '../../types/api'
 
 const input = 'w-full rounded-lg border border-card-border bg-white px-3 py-2 text-sm text-heading focus:border-orange focus:outline-none'
 const num = (v: string) => Math.max(0, Math.floor(Number(v) || 0))
@@ -16,6 +17,14 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
   const [milestones, setMilestones] = useState<ReferralMilestone[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  // the admins who can be the main account at the top of the tree
+  const [admins, setAdmins] = useState<AdminUser[]>([])
+
+  useEffect(() => {
+    fetchUsers()
+      .then((list) => setAdmins(list.filter((u) => u.role === 'admin' && !u.isBlocked)))
+      .catch(() => undefined)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -114,6 +123,37 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
           <p className="text-[11px] text-muted">
             Example: A refers B, B refers C. When C joins, C gets {rules.joinerPoints}, B gets {rules.levelPoints[0] ?? 0} (level 1) and A gets{' '}
             {rules.levelPoints[1] ?? rules.deeperPoints} (level 2).
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3 rounded-lg border border-orange/30 bg-[#fffaf0] p-4">
+          <div>
+            <span className="text-[13px] font-bold text-heading">Main account (top of the tree)</span>
+            <p className="text-[12px] text-body">
+              Every person is somewhere below this account. People who joined without a referral code, and people an admin adds, sit
+              directly under it. It earns the points below for every new person anywhere in the tree, unless it already earns for
+              that person as their referrer or higher up.
+            </p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
+              Main account
+              <select value={rules.rootUserId ?? ''} onChange={(e) => setRules({ ...rules, rootUserId: e.target.value || null })} className={input}>
+                <option value="">The first full admin (automatic)</option>
+                {admins.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.fullName} ({a.email})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
+              Points to the main account for each new person
+              <input type="number" min={0} value={rules.rootPoints ?? 0} onChange={(e) => setRules({ ...rules, rootPoints: num(e.target.value) })} className={input} />
+            </label>
+          </div>
+          <p className="text-[11px] text-muted">
+            Use “Credit earlier referrals” after changing this to pay the main account for people who joined before.
           </p>
         </div>
 

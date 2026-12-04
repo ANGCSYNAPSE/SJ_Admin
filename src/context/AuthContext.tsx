@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { fetchMe, login as loginRequest, logout as logoutRequest } from '../api/auth'
-import { refreshAccessToken, setAccessToken } from '../api/client'
+import { refreshAccessToken, SESSION_ENDED, setAccessToken } from '../api/client'
 import type { AdminUser } from '../types/api'
 
 interface AuthContextValue {
@@ -41,6 +41,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
+  }, [])
+
+  // A request found the session gone (the account was deleted or blocked, or signed out elsewhere): leave at once.
+  useEffect(() => {
+    const onEnded = () => {
+      setAccessToken(null)
+      setUser(null)
+    }
+    window.addEventListener(SESSION_ENDED, onEnded)
+    return () => window.removeEventListener(SESSION_ENDED, onEnded)
   }, [])
 
   const login = useCallback(async (email: string, password: string, remember = true) => {

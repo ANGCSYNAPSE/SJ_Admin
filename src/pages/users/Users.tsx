@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowUpRight, ChevronDown, Home, MessageSquare, MoreHorizontal, Shield, SquarePen, Trash2, User, type LucideIcon } from 'lucide-react'
-import { deleteUser, fetchUsers, setUserBlocked } from '../../api/users'
+import { ArrowUpRight, Check, ChevronDown, Minus, Home, MessageSquare, MoreHorizontal, Shield, SquarePen, Trash2, User, type LucideIcon } from 'lucide-react'
+import { deleteUser, deleteUsers, fetchUsers, setUserBlocked } from '../../api/users'
 import { apiErrorMessage, resolveUploadUrl } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
 import { formatDate } from '../../lib/format'
@@ -13,6 +13,60 @@ import { Loader } from '../../components/ui/Loader'
 import { fetchReferralOverview } from '../../api/referrals'
 
 const PAGE_SIZE = 10
+
+/** A tick box: an orange square with a white tick when on, a dash when only some rows are chosen. */
+function TickBox({
+  state,
+  onToggle,
+  label,
+  disabled = false,
+}: {
+  state: 'on' | 'off' | 'some'
+  onToggle: () => void
+  label: string
+  disabled?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={state === 'some' ? 'mixed' : state === 'on'}
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onToggle}
+      className={`flex size-[18px] items-center justify-center rounded border-2 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+        state === 'off' ? 'border-[#999] bg-white hover:border-orange' : 'border-orange bg-orange text-white'
+      }`}
+    >
+      {state === 'on' && <Check size={12} strokeWidth={3.5} />}
+      {state === 'some' && <Minus size={12} strokeWidth={3.5} />}
+    </button>
+  )
+}
+
+/** A person's picture, fetched only when its row comes into view; the first letter shows until it arrives. */
+function Avatar({ name, url }: { name: string; url?: string | null }) {
+  const [failed, setFailed] = useState(false)
+  const src = url ? resolveUploadUrl(url) : null
+  return (
+    <span className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#fde9c8] text-xs font-bold text-maroon">
+      {name.trim().charAt(0).toUpperCase()}
+      {src && !failed && (
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          width={32}
+          height={32}
+          onError={() => setFailed(true)}
+          className="absolute inset-0 size-full object-cover"
+        />
+      )}
+    </span>
+  )
+}
 const DAY_MS = 86_400_000
 
 function StatCard({
@@ -75,11 +129,16 @@ export function Users() {
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const [userToDelete, setUserToDelete] = useState<AdminUser | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   // Referral code and points by account. An extra: the list works without it (an older backend has none).
   const [referrals, setReferrals] = useState<Map<string, ReferralPersonRow>>(new Map())
 
+  // The referral codes are an extra: they are asked for only once the list itself has arrived, so the two
+  // never compete and the list shows first.
   useEffect(() => {
+    if (isLoading) return
     let cancelled = false
     fetchReferralOverview()
       .then((d) => !cancelled && setReferrals(new Map(d.people.map((p) => [p.userId, p]))))
@@ -87,7 +146,7 @@ export function Users() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [isLoading])
 
   useEffect(() => {
     let cancelled = false
@@ -140,7 +199,14 @@ export function Users() {
   const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
   const rangeStart = filtered.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1
   const rangeEnd = Math.min(currentPage * PAGE_SIZE, filtered.length)
-  const allOnPageSelected = pageItems.length > 0 && pageItems.every((u) => selected.has(u.id))
+  // The admin's own account can never be chosen for deletion.
+  const selectable = (u: AdminUser) => u.id !== currentUser?.id
+  const pageSelectable = pageItems.filter(selectable)
+  const allOnPageSelected = pageSelectable.length > 0 && pageSelectable.every((u) => selected.has(u.id))
+  const someOnPageSelected = pageSelectable.some((u) => selected.has(u.id))
+  const allFiltered = filtered.filter(selectable)
+  const allFilteredSelected = allFiltered.length > 0 && allFiltered.every((u) => selected.has(u.id))
+  const selectedUsers = users.filter((u) => selected.has(u.id))
 
   function toggleSelected(id: string) {
     setSelected((prev) => {
@@ -154,7 +220,7 @@ export function Users() {
   function togglePage() {
     setSelected((prev) => {
       const next = new Set(prev)
-      pageItems.forEach((u) => (allOnPageSelected ? next.delete(u.id) : next.add(u.id)))
+      pageSelectable.forEach((u) => (allOnPageSelected ? next.delete(u.id) : next.add(u.id)))
       return next
     })
   }
@@ -183,9 +249,36 @@ export function Users() {
         next.delete(userToDelete.id)
         return next
       })
+      setNotice(`${userToDelete.fullName} was deleted and signed out.`)
       setUserToDelete(null)
     } catch (err) {
       alert(apiErrorMessage(err, 'Failed to delete this user.'))
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
+  function selectAllFiltered() {
+    setSelected(new Set(allFiltered.map((u) => u.id)))
+  }
+
+  async function confirmBulkDelete() {
+    const ids = selectedUsers.filter(selectable).map((u) => u.id)
+    if (ids.length === 0) return
+    setIsDeleting(true)
+    try {
+      const { deleted } = await deleteUsers(ids)
+      const gone = new Set(deleted)
+      setUsers((prev) => prev.filter((x) => !gone.has(x.id)))
+      setSelected(new Set())
+      setBulkDeleteOpen(false)
+      const missed = ids.length - deleted.length
+      setNotice(
+        `${deleted.length.toLocaleString('en-IN')} account${deleted.length === 1 ? '' : 's'} deleted and signed out.` +
+          (missed > 0 ? ` ${missed} could not be deleted (already removed).` : ''),
+      )
+    } catch (err) {
+      alert(apiErrorMessage(err, 'Failed to delete the selected users.'))
     } finally {
       setIsDeleting(false)
     }
@@ -288,14 +381,47 @@ export function Users() {
         </div>
       </div>
 
+      {notice && (
+        <div role="status" className="flex items-center justify-between rounded-lg border border-[#bfe3c8] bg-[#f0faf2] px-4 py-2.5 text-[13px] text-[#1f6b33]">
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNotice(null)} className="font-semibold hover:underline">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {selected.size > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-orange/40 bg-[#fff7ea] px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-heading">
+            <span className="font-semibold">{selected.size.toLocaleString('en-IN')} selected</span>
+            {!allFilteredSelected && (
+              <button type="button" onClick={selectAllFiltered} className="font-semibold text-orange hover:underline">
+                Select all {allFiltered.length.toLocaleString('en-IN')} users{roleFilter !== 'all' || statusFilter !== 'all' ? ' in this filter' : ''}
+              </button>
+            )}
+            <button type="button" onClick={() => setSelected(new Set())} className="text-muted hover:underline">
+              Clear selection
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => setBulkDeleteOpen(true)}
+            className="flex items-center gap-2 rounded-lg bg-[#ef4444] px-4 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+          >
+            <Trash2 size={14} />
+            {allFilteredSelected && selected.size > 1 ? 'Delete all' : 'Delete selected'} ({selected.size.toLocaleString('en-IN')})
+          </button>
+        </div>
+      )}
+
       <div className="w-full rounded-xl border border-card-border-alt bg-white">
         <div className="flex items-center rounded-md bg-[#faf6ee] px-6 py-3">
           <div className="flex w-10 shrink-0 items-center">
-            <button
-              type="button"
-              onClick={togglePage}
-              aria-label="Select all on page"
-              className={`size-[18px] rounded border-2 ${allOnPageSelected ? 'border-orange bg-orange' : 'border-[#999] bg-transparent'}`}
+            <TickBox
+              state={allOnPageSelected ? 'on' : someOnPageSelected ? 'some' : 'off'}
+              onToggle={togglePage}
+              label={allOnPageSelected ? 'Unselect everyone on this page' : 'Select everyone on this page'}
+              disabled={pageSelectable.length === 0}
             />
           </div>
           <p className="min-w-0 flex-1 text-[13px] font-semibold text-[#666]">USER NAME</p>
@@ -322,19 +448,15 @@ export function Users() {
               className="flex cursor-pointer items-center border-b border-card-border-alt px-6 py-3 transition-colors hover:bg-[#fffbf3] focus:bg-[#fffbf3] focus:outline-none"
             >
               <div className="flex w-10 shrink-0 items-center">
-                <button
-                  type="button"
-                  onClick={() => toggleSelected(u.id)}
-                  aria-label="Select row"
-                  className={`size-[18px] rounded border-2 ${selected.has(u.id) ? 'border-orange bg-orange' : 'border-[#999] bg-transparent'}`}
+                <TickBox
+                  state={selected.has(u.id) ? 'on' : 'off'}
+                  onToggle={() => toggleSelected(u.id)}
+                  label={selectable(u) ? `Select ${u.fullName}` : 'Your own account cannot be selected'}
+                  disabled={!selectable(u)}
                 />
               </div>
               <div className="flex min-w-0 flex-1 items-center gap-3 pr-3">
-                {u.avatarUrl ? (
-                  <img src={resolveUploadUrl(u.avatarUrl) ?? undefined} alt="" className="size-8 shrink-0 rounded-full object-cover" />
-                ) : (
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#fde9c8] text-xs font-bold text-maroon">{u.fullName.trim().charAt(0).toUpperCase()}</span>
-                )}
+                <Avatar name={u.fullName} url={u.avatarUrl} />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-heading">{u.fullName}</p>
                   {referrals.get(u.id) && (
@@ -437,6 +559,21 @@ export function Users() {
         </div>
       </div>
 
+
+      {bulkDeleteOpen && (
+        <DeleteUserDialog
+          count={selected.size}
+          userName={
+            selectedUsers
+              .slice(0, 3)
+              .map((u) => u.fullName)
+              .join(', ') + (selectedUsers.length > 3 ? ` and ${selectedUsers.length - 3} more` : '')
+          }
+          isDeleting={isDeleting}
+          onConfirm={confirmBulkDelete}
+          onCancel={() => setBulkDeleteOpen(false)}
+        />
+      )}
 
       {userToDelete && (
         <DeleteUserDialog

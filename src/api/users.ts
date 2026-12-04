@@ -62,3 +62,9 @@ export async function sendResetPasswordLink(id: string) {
 export async function deleteUser(id: string) {
   await api.delete(`/admin/users/${id}`)
 }
+
+/** Deletes several accounts at once; the server never deletes the signed-in admin. Returns the ids removed. */
+export async function deleteUsers(ids: string[]): Promise<{ deleted: string[]; skippedSelf: boolean }> {
+  const { data } = await api.post<ApiEnvelope<{ deleted: string[]; skippedSelf: boolean }>>('/admin/users/bulk-delete', { ids })
+  return data.data
+}

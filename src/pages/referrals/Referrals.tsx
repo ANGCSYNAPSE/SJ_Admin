@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Gift, Network, Search, Star, Users } from 'lucide-react'
 import { fetchReferralOverview } from '../../api/referrals'
 import { apiErrorMessage, resolveUploadUrl } from '../../api/client'
@@ -7,6 +7,7 @@ import { formatDateTime } from '../../lib/format'
 import { Loader } from '../../components/ui/Loader'
 import { ReferralTree } from '../../components/referrals/ReferralTree'
 import { ReferralSettings } from '../../components/referrals/ReferralSettings'
+import { BreakdownList, BreakdownTags, EntryTag, InfoTip, PointsLegend } from '../../components/referrals/PointsInfo'
 import type { LedgerRecentRow, LegacyReferralRow, ReferralOverview } from '../../types/api'
 
 type Tab = 'people' | 'tree' | 'settings'
@@ -23,7 +24,9 @@ export function Referrals() {
   const [query, setQuery] = useState('')
   const [everyone, setEveryone] = useState(false)
   const [page, setPage] = useState(1)
-  const [tab, setTab] = useState<Tab>('people')
+  const [params] = useSearchParams()
+  const asked = params.get('tab')
+  const [tab, setTab] = useState<Tab>(asked === 'tree' || asked === 'settings' ? asked : 'people')
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -51,11 +54,35 @@ export function Referrals() {
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const current = Math.min(page, pages)
   const shown = rows.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)
-  const stats = [
-    { label: 'Successful referrals', value: data.totals.referrals, icon: Users },
-    { label: 'Points given', value: data.totals.points, icon: Star },
-    { label: 'People who referred someone', value: data.totals.referrers, icon: Gift },
-    ...(data.ledger ? [{ label: 'Largest network', value: Math.max(0, ...data.people.map((p) => p.network ?? 0)), icon: Network }] : []),
+  const stats: { label: string; value: number; icon: typeof Users; tip: ReactNode }[] = [
+    {
+      label: 'Successful referrals',
+      value: data.totals.referrals,
+      icon: Users,
+      tip: 'Everyone who registered with someone’s referral code and still has an account. People who joined without a code are not counted here.',
+    },
+    {
+      label: 'Points given',
+      value: data.breakdown?.total ?? data.totals.points,
+      icon: Star,
+      tip: data.breakdown ? <BreakdownList breakdown={data.breakdown} title="All points, by where they came from" /> : 'All points everyone holds now.',
+    },
+    {
+      label: 'People who referred someone',
+      value: data.totals.referrers,
+      icon: Gift,
+      tip: 'How many people have at least one person who registered with their own code.',
+    },
+    ...(data.ledger
+      ? [
+          {
+            label: 'Largest network',
+            value: Math.max(0, ...data.people.filter((p) => !p.isMain).map((p) => p.network ?? 0)),
+            icon: Network,
+            tip: 'The most people below any one member, at every level (not counting the main account, which has everyone below it).',
+          },
+        ]
+      : []),
   ]
   const rules = data.rules
 
@@ -67,13 +94,26 @@ export function Referrals() {
             <span className="flex size-11 items-center justify-center rounded-full bg-orange text-white">
               <s.icon size={20} />
             </span>
-            <div>
+            <div className="min-w-0">
               <p className="text-2xl font-bold text-heading">{s.value.toLocaleString('en-IN')}</p>
-              <p className="text-[13px] text-[#666]">{s.label}</p>
+              <p className="flex items-center gap-1 text-[13px] text-[#666]">
+                {s.label}
+                <InfoTip label={`About “${s.label}”`}>{s.tip}</InfoTip>
+              </p>
             </div>
           </div>
         ))}
       </div>
+      {data.breakdown && data.breakdown.total !== 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-card-border-alt bg-white px-5 py-3 text-[13px]">
+          <span className="font-semibold text-heading">Where the {data.breakdown.total.toLocaleString('en-IN')} points came from:</span>
+          <BreakdownTags breakdown={data.breakdown} max={7} />
+          <InfoTip label="What each kind of points means">
+            <PointsLegend />
+          </InfoTip>
+        </div>
+      )}
+
       <p className="text-[13px] text-body">
         When someone finishes registering with a code, the new person gets <b>{data.welcomePoints ?? 0} points</b> and the owner of the code gets{' '}
         <b>{data.pointsPerReferral} points</b>
@@ -83,6 +123,7 @@ export function Referrals() {
             {rules.deeperPoints ? ` and ${rules.deeperPoints} at every deeper level` : ''}
           </>
         )}
+        {data.ledger && rules?.rootPoints ? `. The main account${data.mainAccount?.name ? ` (${data.mainAccount.name})` : ''} gets ${rules.rootPoints} for every new person` : ''}
         . If the new account is deleted, the points for it stop counting.
       </p>
       {!data.ledger && (
@@ -112,7 +153,11 @@ export function Referrals() {
 
       {tab === 'tree' && (
         <section className="rounded-xl border border-card-border-alt bg-white p-5">
-          <p className="mb-3 text-[13px] text-body">The people at the top of the tree (they referred someone and joined without a code). Open a branch to see who they brought in.</p>
+          <p className="mb-4 text-[13px] text-body">
+            The main account is at the top: everyone is somewhere below it. People who joined without a referral code, and people an
+            admin added, sit directly under it; everyone else is under the person whose code they used. Press “Show” on a card to
+            open the people below it, and a name to open that person.
+          </p>
           <ReferralTree />
         </section>
       )}
@@ -120,7 +165,7 @@ export function Referrals() {
       {tab === 'settings' && <ReferralSettings onChanged={() => setAttempt((a) => a + 1)} />}
 
       {tab === 'people' && (
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_360px]">
         <section className="rounded-xl border border-card-border-alt bg-white">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-card-border-alt px-5 py-4">
             <label className="flex items-center gap-2 rounded-lg border border-card-border bg-search-bg px-3 py-2">
@@ -136,15 +181,34 @@ export function Referrals() {
             <table className="w-full text-left text-sm">
               <thead className="bg-[#faf6ee] text-[12px] uppercase text-[#666]">
                 <tr>
-                  {['Person', 'Code', 'Referred', ...(data.ledger ? ['Network', 'Milestone'] : []), 'Points', 'Invited by'].map((h) => (
-                    <th key={h} className="px-5 py-3 font-semibold">{h}</th>
+                  {(
+                    [
+                      ['Person', null],
+                      ['Code', 'Their referral code. Old codes they changed from still work for them.'],
+                      ['Referred', 'People who registered with their own code (level 1).'],
+                      ...(data.ledger
+                        ? [
+                            ['Network', 'Everyone below them at every level: their referrals, their referrals’ referrals, and so on.'],
+                            ['Milestone', 'The highest milestone they reached.'],
+                          ]
+                        : []),
+                      ['Points', 'Their total. Hover the i next to a number to see where it came from.'],
+                      ['Invited by', 'Whose code they used. “—” means they joined directly (under the main account).'],
+                    ] as [string, string | null][]
+                  ).map(([h, tip]) => (
+                    <th key={h} className="px-5 py-3 font-semibold">
+                      <span className="inline-flex items-center gap-1">
+                        {h}
+                        {tip && <InfoTip label={`About “${h}”`}>{tip}</InfoTip>}
+                      </span>
+                    </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {shown.map((p) => (
                   <tr key={p.userId} className="border-t border-card-border-alt">
-                    <td className="px-5 py-3">
+                    <td className="min-w-[210px] px-5 py-3">
                       <Link to={`/referrals/${p.userId}`} className="flex items-center gap-3 hover:underline">
                         {p.avatarUrl ? (
                           <img src={resolveUploadUrl(p.avatarUrl) ?? undefined} alt="" className="size-8 shrink-0 rounded-full object-cover" />
@@ -152,7 +216,10 @@ export function Referrals() {
                           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#fde9c8] text-xs font-bold text-maroon">{p.name.trim().charAt(0).toUpperCase()}</span>
                         )}
                         <span className="min-w-0">
-                          <span className="block font-semibold text-heading">{p.name}</span>
+                          <span className="block font-semibold text-heading">
+                            {p.name}
+                            {p.isMain && <span className="ml-1.5 whitespace-nowrap rounded bg-[#f3e8ff] px-1.5 py-px text-[10px] font-bold text-[#6b21a8]">Main account</span>}
+                          </span>
                           <span className="block text-[12px] text-muted">{p.mobile}</span>
                         </span>
                       </Link>
@@ -161,7 +228,17 @@ export function Referrals() {
                     <td className="px-5 py-3 text-heading">{p.count}</td>
                     {data.ledger && <td className="px-5 py-3 text-heading">{p.network ?? 0}</td>}
                     {data.ledger && <td className="px-5 py-3 text-body">{p.milestone ? `Level ${p.milestone}` : '—'}</td>}
-                    <td className="px-5 py-3 font-bold text-maroon">{p.points.toLocaleString('en-IN')}</td>
+                    <td className="min-w-[200px] px-5 py-3">
+                      <span className="flex items-center gap-1.5 font-bold text-maroon">
+                        {p.points.toLocaleString('en-IN')}
+                        {p.breakdown && p.points !== 0 && (
+                          <InfoTip label={`Where ${p.name}’s points came from`}>
+                            <BreakdownList breakdown={p.breakdown} title={`${p.name}: where the points came from`} />
+                          </InfoTip>
+                        )}
+                      </span>
+                      {p.breakdown && <BreakdownTags breakdown={p.breakdown} max={2} />}
+                    </td>
                     <td className="px-5 py-3 text-body">
                       {p.invitedBy ? <Link to={`/referrals/${p.invitedBy.id}`} className="text-orange hover:underline">{p.invitedBy.name}</Link> : '—'}
                     </td>
@@ -214,10 +291,13 @@ function LedgerFeed({ rows }: { rows: LedgerRecentRow[] }) {
               {r.points}
             </span>
           </span>
-          <span className="block text-[12px]">
+          <span className="mt-0.5 flex items-start gap-1.5 text-[12px]">
+            <EntryTag kind={r.kind} level={r.level} />
+            <span>
             {r.reason}
-            {r.relatedName && r.kind === 'referral' ? `: ${r.relatedName}` : ''}
+            {r.relatedName && (r.kind === 'referral' || r.kind === 'network') ? `: ${r.relatedName}` : ''}
             {r.status === 'reversed' ? ' (reversed)' : ''}
+            </span>
           </span>
           <span className="block text-[11px] text-muted">
             {formatDateTime(r.createdAt)}
