@@ -2,9 +2,9 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import type { ApiEnvelope, AuthResult } from '../types/api'
 
 /**
- * VITE_API_BASE_URL should be the full address, e.g. https://ssj-backend-seven.vercel.app/api/v1. A value
+ * VITE_API_BASE_URL should be the full address, e.g. https://ssj-backend-three.vercel.app/api/v1. A value
  * missing "https://" is read by the browser as a path on the admin's own site (requests then go to
- * <admin>/ssj-backend-seven.vercel.app/... and fail with 405), so the protocol and the /api/v1 suffix are
+ * <admin>/ssj-backend-three.vercel.app/... and fail with 405), so the protocol and the /api/v1 suffix are
  * filled in when they were left out.
  */
 function normalizeBaseUrl(raw: string | undefined): string {
