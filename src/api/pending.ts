@@ -12,6 +12,8 @@ export interface PendingCounts {
   verification: number
   contactInquiries: number
   gallery: number
+  /** Paid member upgrades waiting for a decision (after migration 068). */
+  upgrades?: number
 }
 
 export async function fetchPendingCounts() {

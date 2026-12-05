@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Award, Check, Loader2, Pencil, Undo2, X } from 'lucide-react'
 import { adjustReferralPoints, changeReferralCode, fetchUserReferrals, reverseLedgerEntry } from '../../api/referrals'
+import { restorePoints } from '../../api/rewards'
 import { apiErrorMessage, apiFieldErrors } from '../../api/client'
 import { formatDate, formatDateTime } from '../../lib/format'
 import { Loader } from '../../components/ui/Loader'
@@ -22,6 +23,7 @@ export function ReferralPerson() {
   const [attempt, setAttempt] = useState(0)
   const [points, setPoints] = useState('')
   const [reason, setReason] = useState('')
+  const [adjustKind, setAdjustKind] = useState<'adjustment' | 'promotion'>('adjustment')
   const [busy, setBusy] = useState<string | null>(null)
   const [newCode, setNewCode] = useState<string | null>(null)
   const [codeError, setCodeError] = useState<string | null>(null)
@@ -63,16 +65,34 @@ export function ReferralPerson() {
   async function submitAdjustment() {
     const n = Number(points)
     if (!Number.isInteger(n) || n === 0) return toast.error('Give a whole number of points, other than 0 (use a minus sign to take away).')
+    if (adjustKind === 'promotion' && n < 0) return toast.error('A promotional reward always adds points. Use a correction to take points away.')
     if (reason.trim().length < 5) return toast.error('Give a reason. It is shown to the person.')
     setBusy('adjust')
     try {
-      await adjustReferralPoints(userId, n, reason.trim())
-      toast.success(n > 0 ? `${n} points added.` : `${-n} points taken away.`)
+      await adjustReferralPoints(userId, n, reason.trim(), adjustKind)
+      toast.success(adjustKind === 'promotion' ? `${n} promotional points given.` : n > 0 ? `${n} points added.` : `${-n} points taken away.`)
       setPoints('')
       setReason('')
       setAttempt((a) => a + 1)
     } catch (err) {
       toast.error(apiErrorMessage(err, 'Could not adjust the points.'))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  /** A payment made with points was cancelled outside the panel: give the points back (never more than were spent). */
+  async function giveBack(entry: LedgerEntry) {
+    if (!entry.orderService || !entry.orderId) return
+    const why = window.prompt(`Give back the ${-entry.points} points used on this payment (order ${entry.orderId})? Give a reason:`)
+    if (!why || why.trim().length < 5) return
+    setBusy(entry.id)
+    try {
+      const done = await restorePoints(entry.orderService, entry.orderId, why.trim())
+      toast.success(done.message)
+      setAttempt((a) => a + 1)
+    } catch (err) {
+      toast.error(apiErrorMessage(err, 'Could not give the points back.'))
     } finally {
       setBusy(null)
     }
@@ -250,13 +270,27 @@ export function ReferralPerson() {
                           {e.adminName && <span className="block text-[11px] text-muted">By {e.adminName}</span>}
                           {e.status === 'reversed' && <span className="block text-[11px] text-red-600">Reversed: {e.reversedReason}</span>}
                           {e.status === 'credited' && !e.counts && <span className="block text-[11px] text-muted">Not counted: the person has left.</span>}
+                          {e.status === 'reserved' && <span className="block text-[11px] text-orange">Held for a payment in progress</span>}
+                          {e.status === 'released' && <span className="block text-[11px] text-muted">Payment did not go through: the points were kept</span>}
+                          {e.orderId && <span className="block font-mono text-[10px] text-muted">{e.orderService} · {e.orderId}</span>}
                         </td>
                         <td className={`px-4 py-2.5 font-bold ${e.points < 0 ? 'text-red-600' : 'text-maroon'}`}>
                           {e.points > 0 ? '+' : ''}
                           {e.points}
                         </td>
                         <td className="px-4 py-2.5 text-right">
-                          {e.status === 'credited' && (
+                          {e.status === 'credited' && e.kind === 'redemption' && (
+                            <button
+                              type="button"
+                              title="Give back the points used on this payment"
+                              disabled={busy !== null}
+                              onClick={() => giveBack(e)}
+                              className="text-muted hover:text-success disabled:opacity-40"
+                            >
+                              {busy === e.id ? <Loader2 size={14} className="animate-spin" /> : <Undo2 size={14} />}
+                            </button>
+                          )}
+                          {e.status === 'credited' && e.kind !== 'redemption' && e.kind !== 'refund' && (
                             <button
                               type="button"
                               title="Reverse this entry"
@@ -301,11 +335,29 @@ export function ReferralPerson() {
             <section className="rounded-xl border border-card-border-alt bg-white p-5">
               <h2 className="mb-3 font-display text-lg font-bold text-maroon">Adjust points</h2>
               <div className="flex flex-col gap-3">
+                <div className="flex rounded-lg bg-search-bg p-1" role="group" aria-label="Kind of change">
+                  {(
+                    [
+                      ['adjustment', 'Correction'],
+                      ['promotion', 'Promotional reward'],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={adjustKind === value}
+                      onClick={() => setAdjustKind(value)}
+                      className={`flex-1 rounded-md px-3 py-1.5 text-[12px] font-semibold ${adjustKind === value ? 'bg-white text-heading shadow-sm' : 'text-muted hover:text-heading'}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
                 <input
                   type="number"
                   value={points}
                   onChange={(e) => setPoints(e.target.value)}
-                  placeholder="e.g. 50, or -20 to take away"
+                  placeholder={adjustKind === 'promotion' ? 'e.g. 100' : 'e.g. 50, or -20 to take away'}
                   className="rounded-lg border border-card-border px-3 py-2 text-sm focus:border-orange focus:outline-none"
                 />
                 <textarea
@@ -322,7 +374,7 @@ export function ReferralPerson() {
                   className="flex items-center justify-center gap-2 rounded-lg bg-orange px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
                 >
                   {busy === 'adjust' && <Loader2 size={14} className="animate-spin" />}
-                  Save adjustment
+                  {adjustKind === 'promotion' ? 'Give reward' : 'Save adjustment'}
                 </button>
               </div>
             </section>

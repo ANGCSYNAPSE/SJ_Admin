@@ -7,10 +7,11 @@ import { formatDateTime } from '../../lib/format'
 import { Loader } from '../../components/ui/Loader'
 import { ReferralTree } from '../../components/referrals/ReferralTree'
 import { ReferralSettings } from '../../components/referrals/ReferralSettings'
+import { RewardsPanel } from '../../components/referrals/RewardsPanel'
 import { BreakdownList, BreakdownTags, EntryTag, InfoTip, PointsLegend } from '../../components/referrals/PointsInfo'
 import type { LedgerRecentRow, LegacyReferralRow, ReferralOverview } from '../../types/api'
 
-type Tab = 'people' | 'tree' | 'settings'
+type Tab = 'people' | 'tree' | 'rewards' | 'settings'
 
 const PAGE_SIZE = 15
 
@@ -26,7 +27,7 @@ export function Referrals() {
   const [page, setPage] = useState(1)
   const [params] = useSearchParams()
   const asked = params.get('tab')
-  const [tab, setTab] = useState<Tab>(asked === 'tree' || asked === 'settings' ? asked : 'people')
+  const [tab, setTab] = useState<Tab>(asked === 'tree' || asked === 'settings' || asked === 'rewards' ? asked : 'people')
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -115,7 +116,8 @@ export function Referrals() {
       )}
 
       <p className="text-[13px] text-body">
-        When someone finishes registering with a code, the new person gets <b>{data.welcomePoints ?? 0} points</b> and the owner of the code gets{' '}
+        When someone finishes registering with a code, the new person gets <b>{rules?.joinerPoints ?? data.welcomePoints ?? 0} points</b>
+        {rules?.welcomePoints !== undefined ? ` (${rules.welcomePoints} welcome + ${rules.referralBonusPoints} bonus; ${rules.welcomePoints} without a code)` : ''} and the owner of the code gets{' '}
         <b>{data.pointsPerReferral} points</b>
         {data.ledger && rules && rules.levelPoints.length > 1 && (
           <>
@@ -123,7 +125,10 @@ export function Referrals() {
             {rules.deeperPoints ? ` and ${rules.deeperPoints} at every deeper level` : ''}
           </>
         )}
-        {data.ledger && rules?.rootPoints ? `. The main account${data.mainAccount?.name ? ` (${data.mainAccount.name})` : ''} gets ${rules.rootPoints} for every new person` : ''}
+        {data.ledger && rules?.rootPoints ? `. The main account${data.mainAccount?.name ? ` (${data.mainAccount.name})` : ''} gets ${rules.rootPoints} for every registration, at any depth` : ''}
+        {rules?.codeOffers?.length
+          ? `. Offer codes: a code ending in ${rules.codeOffers.join(' or ')} (e.g. ROHIT${rules.codeOffers[0]}) gives the new person that many points instead of the usual bonus, and the main account its ${rules.masterPercent}% of them`
+          : ''}
         . If the new account is deleted, the points for it stop counting.
       </p>
       {!data.ledger && (
@@ -137,6 +142,7 @@ export function Referrals() {
           [
             ['people', 'People & points'],
             ['tree', 'Referral tree'],
+            ['rewards', 'Rewards & redemption'],
             ['settings', 'Rules & milestones'],
           ] as [Tab, string][]
         ).map(([value, label]) => (
@@ -161,6 +167,8 @@ export function Referrals() {
           <ReferralTree />
         </section>
       )}
+
+      {tab === 'rewards' && <RewardsPanel />}
 
       {tab === 'settings' && <ReferralSettings onChanged={() => setAttempt((a) => a + 1)} />}
 

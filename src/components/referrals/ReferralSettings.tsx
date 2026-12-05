@@ -56,6 +56,8 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
     }
   }
 
+  const masterPoints = Math.round(((rules.levelPoints[0] ?? 0) * (rules.masterPercent ?? 0)) / 100)
+
   const setLevel = (index: number, value: string) =>
     setRules({ ...rules, levelPoints: rules.levelPoints.map((p, i) => (i === index ? num(value) : p)) })
 
@@ -73,10 +75,14 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
           </p>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-4">
           <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
-            The new person (welcome)
-            <input type="number" min={0} value={rules.joinerPoints} onChange={(e) => setRules({ ...rules, joinerPoints: num(e.target.value) })} className={input} />
+            Welcome bonus (everyone)
+            <input type="number" min={0} value={rules.welcomePoints ?? 0} onChange={(e) => setRules({ ...rules, welcomePoints: num(e.target.value) })} className={input} />
+          </label>
+          <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
+            Referral bonus (joined with a code)
+            <input type="number" min={0} value={rules.referralBonusPoints ?? 0} onChange={(e) => setRules({ ...rules, referralBonusPoints: num(e.target.value) })} className={input} />
           </label>
           <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
             Every level after the list
@@ -121,8 +127,11 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
             )}
           </div>
           <p className="text-[11px] text-muted">
-            Example: A refers B, B refers C. When C joins, C gets {rules.joinerPoints}, B gets {rules.levelPoints[0] ?? 0} (level 1) and A gets{' '}
-            {rules.levelPoints[1] ?? rules.deeperPoints} (level 2).
+            Example: A refers B. B gets {(rules.welcomePoints ?? 0) + (rules.referralBonusPoints ?? 0)} ({rules.welcomePoints ?? 0} welcome +{' '}
+            {rules.referralBonusPoints ?? 0} bonus), A gets {rules.levelPoints[0] ?? 0}
+            {rules.levelPoints.length > 1 || rules.deeperPoints > 0 ? `, and the people above A get ${rules.levelPoints.slice(1).join(', ') || rules.deeperPoints} by level` : ''}, and the main
+            account gets {masterPoints}. Someone who joins without a code gets {rules.welcomePoints ?? 0}. The spec pays the direct referrer only: leave
+            just level 1.
           </p>
         </div>
 
@@ -131,8 +140,8 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
             <span className="text-[13px] font-bold text-heading">Main account (top of the tree)</span>
             <p className="text-[12px] text-body">
               Every person is somewhere below this account. People who joined without a referral code, and people an admin adds, sit
-              directly under it. It earns the points below for every new person anywhere in the tree, unless it already earns for
-              that person as their referrer or higher up.
+              directly under it. It earns a platform reward for every registration anywhere in the tree, at any depth (a % of the
+              direct referral reward). When someone joins with its own code it earns only this reward, not the referral reward.
             </p>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
@@ -148,8 +157,19 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
               </select>
             </label>
             <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
-              Points to the main account for each new person
-              <input type="number" min={0} value={rules.rootPoints ?? 0} onChange={(e) => setRules({ ...rules, rootPoints: num(e.target.value) })} className={input} />
+              Platform reward (% of the direct referral reward)
+              <input
+                type="number"
+                min={0}
+                max={100}
+                step={0.5}
+                value={rules.masterPercent ?? 0}
+                onChange={(e) => setRules({ ...rules, masterPercent: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
+                className={input}
+              />
+              <span className="text-[11px] font-normal text-muted">
+                = {masterPoints} points for every registration ({rules.masterPercent ?? 0}% of {rules.levelPoints[0] ?? 0})
+              </span>
             </label>
           </div>
           <p className="text-[11px] text-muted">
@@ -157,11 +177,19 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
           </p>
         </div>
 
+        <OfferCodes rules={rules} onChange={setRules} />
+
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
             disabled={busy !== null}
-            onClick={() => run('rules', async () => (await saveReferralRules(rules)).message)}
+            onClick={() =>
+              run('rules', async () => {
+                const saved = await saveReferralRules(rules)
+                setRules(saved.rules)
+                return saved.message
+              })
+            }
             className="flex items-center gap-2 rounded-lg bg-orange px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
           >
             {busy === 'rules' && <Loader2 size={14} className="animate-spin" />}
@@ -269,6 +297,72 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
           </button>
         </div>
       </section>
+    </div>
+  )
+}
+
+/**
+ * Offer codes: numbers a member may end their referral code with. ROHIT300 gives whoever joins 300 points (in place of the
+ * usual referral bonus), and the main account its % of those 300. A code may end in a number only if it is one of these.
+ */
+function OfferCodes({ rules, onChange }: { rules: ReferralRules; onChange: (r: ReferralRules) => void }) {
+  const offers = rules.codeOffers ?? []
+  const set = (list: number[]) => onChange({ ...rules, codeOffers: list })
+  const pct = rules.masterPercent ?? 0
+  const dupes = new Set(offers).size !== offers.length
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-[#d9c2f0] bg-[#faf5ff] p-4">
+      <div>
+        <span className="text-[13px] font-bold text-heading">Offer codes</span>
+        <p className="text-[12px] text-body">
+          Members may end their referral code with one of these numbers, e.g. ROHIT{offers[0] ?? 300} or SH{offers[0] ?? 100}. Whoever joins
+          with such a code gets that many points as their referral bonus (in place of the usual {rules.referralBonusPoints ?? 0}), on top of the
+          welcome bonus, and the main account gets its {pct}% of them. When members change their code they see ready-made suggestions from
+          their name. A code can end in a number only when it is one of these; if you stop an offer, codes ending in it give the usual
+          bonus again. The person who owns the code still gets their usual {rules.levelPoints[0] ?? 0}.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        {offers.map((n, i) => (
+          <div key={i} className="relative flex w-40 flex-col gap-1">
+            <span className="text-[11px] text-muted">Offer {i + 1} (points)</span>
+            <input
+              type="number"
+              min={1}
+              value={n || ''}
+              onChange={(e) => set(offers.map((o, j) => (j === i ? Math.max(0, Math.floor(Number(e.target.value) || 0)) : o)))}
+              className={input}
+            />
+            <button type="button" onClick={() => set(offers.filter((_, j) => j !== i))} className="absolute right-1 top-0 text-muted hover:text-red-600" aria-label="Remove this offer">
+              <X size={12} />
+            </button>
+          </div>
+        ))}
+        {offers.length < 3 && (
+          <button
+            type="button"
+            onClick={() => set([...offers, offers.length ? Math.max(...offers) + 100 : 100])}
+            className="flex h-[38px] items-center gap-1 rounded-lg border border-dashed border-card-border px-3 text-[12px] font-semibold text-orange hover:bg-white"
+          >
+            <Plus size={13} /> Add offer
+          </button>
+        )}
+      </div>
+      {dupes && <p className="text-[12px] text-red-600">Each offer must be a different number.</p>}
+      {offers.filter((n) => n > 0).length > 0 ? (
+        <ul className="flex flex-col gap-1 text-[12px] text-body">
+          {offers
+            .filter((n) => n > 0)
+            .map((n) => (
+              <li key={n}>
+                <b className="font-mono text-heading">ROHIT{n}</b>: the new person gets {(rules.welcomePoints ?? 0) + n} ({rules.welcomePoints ?? 0} welcome + {n}
+                {' '}offer), Rohit gets {rules.levelPoints[0] ?? 0}, the main account gets {Math.round((n * pct) / 100)} ({pct}% of {n}).
+              </li>
+            ))}
+        </ul>
+      ) : (
+        <p className="text-[12px] text-muted">No offers: codes cannot end in a number, and every code gives the usual bonus.</p>
+      )}
     </div>
   )
 }

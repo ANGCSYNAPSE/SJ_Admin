@@ -32,7 +32,11 @@ export async function fetchReferralRules() {
 }
 
 export async function saveReferralRules(rules: ReferralRules) {
-  const res = await api.put<ApiEnvelope<ReferralRules>>('/admin/referrals/rules', rules)
+  // the server works these two out itself
+  const { joinerPoints: _joiner, rootPoints: _root, codeOffers, ...rest } = rules
+  // offers only when this server knows them (an older backend refuses the field); empty boxes are left out
+  const body = codeOffers ? { ...rest, codeOffers: codeOffers.filter((n) => n > 0) } : rest
+  const res = await api.put<ApiEnvelope<ReferralRules>>('/admin/referrals/rules', body)
   return { rules: res.data.data, message: res.data.message }
 }
 
@@ -53,8 +57,9 @@ export async function recalculateReferrals() {
   return res.data.message
 }
 
-export async function adjustReferralPoints(userId: string, points: number, reason: string) {
-  const res = await api.post<ApiEnvelope<LedgerEntry>>(`/admin/referrals/${userId}/adjust`, { points, reason })
+/** `promotion` = a reward from a campaign or special activity (always added); otherwise a correction. */
+export async function adjustReferralPoints(userId: string, points: number, reason: string, kind: 'adjustment' | 'promotion' = 'adjustment') {
+  const res = await api.post<ApiEnvelope<LedgerEntry>>(`/admin/referrals/${userId}/adjust`, { points, reason, kind })
   return res.data.data
 }
 

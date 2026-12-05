@@ -361,18 +361,31 @@ export interface PointsPart {
  */
 export interface PointsBreakdown {
   total: number
-  parts: Record<'welcome' | 'direct' | 'chain' | 'main' | 'milestone' | 'seva' | 'adjustment', PointsPart>
+  parts: Record<'welcome' | 'direct' | 'chain' | 'main' | 'milestone' | 'seva' | 'adjustment', PointsPart> &
+    Partial<Record<'bonus' | 'promotion' | 'redeemed' | 'refund', PointsPart>>
 }
 
 /** The referral rules. levelPoints[0] = level 1 (whoever owns the code); deeperPoints = every level after the list. */
 export interface ReferralRules {
-  joinerPoints: number
+  /** Every new person, with or without a code. */
+  welcomePoints: number
+  /** Extra for a new person who joined with a referral code. */
+  referralBonusPoints: number
+  /** Worked out by the server: welcomePoints + referralBonusPoints (never sent back). */
+  joinerPoints?: number
   levelPoints: number[]
   deeperPoints: number
   milestoneBasis: 'network' | 'direct'
   /** The main account at the top of the tree (an admin); null = the first full admin. */
   rootUserId?: string | null
-  /** What the main account earns for every new person anywhere in the tree. */
+  /** The main account's platform reward for every registration: this % of the direct referral reward. */
+  masterPercent: number
+  /**
+   * Offer numbers a member may end their code with (at most 3). Whoever joins with ROHIT300 gets 300 points as their referral
+   * bonus (instead of referralBonusPoints) and the main account gets masterPercent of the 300.
+   */
+  codeOffers?: number[]
+  /** Worked out by the server from masterPercent (never sent back). */
   rootPoints?: number
 }
 
@@ -394,14 +407,14 @@ export interface LedgerRecentRow {
   level: number | null
   points: number
   reason: string
-  status: 'credited' | 'reversed'
+  status: 'credited' | 'reversed' | 'reserved' | 'released'
   createdAt: string
   user: { id: string; name: string }
   relatedName: string | null
   adminName: string | null
 }
 
-export type LedgerKind = 'welcome' | 'referral' | 'milestone' | 'adjustment' | 'seva' | 'network'
+export type LedgerKind = 'welcome' | 'bonus' | 'referral' | 'milestone' | 'adjustment' | 'seva' | 'network' | 'promotion' | 'redemption' | 'refund'
 
 export type ReferralOverview = {
   pointsPerReferral: number
@@ -451,9 +464,13 @@ export interface LedgerEntry {
   level: number | null
   points: number
   reason: string
-  status: 'credited' | 'reversed'
+  status: 'credited' | 'reversed' | 'reserved' | 'released'
   counts: boolean
   createdAt: string
+  /** A redemption or refund: the payment it belongs to. */
+  orderService?: 'seva' | 'registration' | null
+  orderId?: string | null
+  discountRupees?: number | null
   relatedUserId: string | null
   relatedName: string | null
   sourceUserId: string | null

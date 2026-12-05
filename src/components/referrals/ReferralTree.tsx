@@ -36,7 +36,7 @@ export function ReferralTree({ top }: { top?: ReferralNode }) {
 
   return (
     <div className="overflow-x-auto pb-4">
-      <div className="org-tree mx-auto w-max min-w-full px-4 pt-1">
+      <div className="org-tree mx-auto w-max min-w-full px-4 pt-4">
         <ul>
           {roots.map((node) => (
             <TreeNode key={node.id} node={node} startOpen />
@@ -130,7 +130,7 @@ function NodeCard({ node, open, onToggle }: { node: ReferralNode; open: boolean;
       }`}
     >
       {main && (
-        <span className="absolute -top-2.5 flex items-center gap-1 rounded-full bg-[#6b1f1f] px-2 py-0.5 text-[10px] font-bold text-[#ffe9b0]">
+        <span className="absolute -top-2.5 z-10 flex items-center gap-1 whitespace-nowrap rounded-full bg-[#6b1f1f] px-2 py-0.5 text-[10px] font-bold text-[#ffe9b0] shadow-sm">
           <Crown size={10} /> Main account
         </span>
       )}

@@ -1,7 +1,7 @@
 import { api } from './client'
 import type { ApiEnvelope } from '../types/api'
 
-export type ActivityKind = 'signup' | 'registration' | 'payment' | 'donation' | 'message'
+export type ActivityKind = 'signup' | 'registration' | 'payment' | 'donation' | 'message' | 'upgrade'
 
 export interface ActivityItem {
   id: string

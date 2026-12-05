@@ -268,10 +268,10 @@ export function Settings() {
           {rules ? (
             <dl className="grid gap-3 text-[13px] sm:grid-cols-2 lg:grid-cols-4">
               {[
-                ['New person (welcome)', `${rules.joinerPoints} points`],
+                ['New person', `${rules.welcomePoints ?? 0} welcome + ${rules.referralBonusPoints ?? 0} with a code`],
                 ['Owner of the code', `${rules.levelPoints[0] ?? 0} points`],
-                ['Higher levels', rules.levelPoints.slice(1).map((p, i) => `L${i + 2}: ${p}`).join(' · ') || 'None'],
-                ['Main account, per new person', `${rules.rootPoints ?? 0} points`],
+                ['Higher levels', rules.levelPoints.slice(1).map((p, i) => `L${i + 2}: ${p}`).join(' · ') || 'None (direct only)'],
+                ['Main account, per registration', `${rules.rootPoints ?? 0} points (${rules.masterPercent ?? 0}%)`],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-lg bg-search-bg px-3 py-2.5">
                   <dt className="text-[11px] text-muted">{label}</dt>

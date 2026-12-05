@@ -62,7 +62,9 @@ export function BodiesPanel({
     setSelectedId(b.id)
     setEdit(null)
     setChildType('')
-    setOpen((o) => ({ ...o, ...Object.fromEntries(bodyPath(bodies, b.id).map((x) => [x.id, true])) }))
+    const path = bodyPath(bodies, b.id)
+    // the path opens, and so does each kind-folder on it (States, Union Territories, ...)
+    setOpen((o) => ({ ...o, ...Object.fromEntries(path.flatMap((x) => [[x.id, true], [`${x.parentId}:${x.type}`, true]])) }))
   }
 
   async function run(work: () => Promise<unknown>, success: string) {
@@ -96,14 +98,48 @@ export function BodiesPanel({
           >
             <ChevronRight size={13} className={`transition-transform ${isOpen ? 'rotate-90' : ''}`} />
           </button>
-          <button type="button" onClick={() => choose(b)} className="min-w-0 flex-1 truncate text-left text-[13px] font-semibold">
+          <button type="button" onClick={() => choose(b)} title={b.name} className="min-w-0 flex-1 text-left text-[13px] leading-snug font-semibold break-words">
             {b.name}
           </button>
           <span className="shrink-0 text-[10px] text-muted">{b.type}</span>
           {totals.get(b.id) ? <span className="ml-1 shrink-0 rounded-full bg-search-bg px-1.5 text-[10px] text-heading">{totals.get(b.id)}</span> : null}
         </div>
-        {isOpen && kids.length > 0 && <ul>{kids.map((k) => node(k, depth + 1))}</ul>}
+        {isOpen && kids.length > 0 && kidsList(b, kids, depth)}
       </li>
+    )
+  }
+
+  /** The bodies under one body; when they are of more than one kind (States and Union Territories ...) each kind is a folder. */
+  const kidsList = (b: OrgBody, kids: OrgBody[], depth: number): React.ReactNode => {
+    const kinds = new Map<string, OrgBody[]>()
+    for (const k of kids) kinds.set(k.type, [...(kinds.get(k.type) ?? []), k])
+    if (kinds.size < 2) return <ul>{kids.map((k) => node(k, depth + 1))}</ul>
+    const groups = Array.from(kinds.entries()).sort(([x], [y]) => (x === 'State' ? -1 : y === 'State' ? 1 : 0))
+    return (
+      <ul>
+        {groups.map(([type, list]) => {
+          const id = `${b.id}:${type}`
+          const isOpen = open[id] ?? false
+          return (
+            <li key={type}>
+              <button
+                type="button"
+                onClick={() => setOpen((o) => ({ ...o, [id]: !isOpen }))}
+                aria-expanded={isOpen}
+                className="flex w-full items-center gap-1 rounded-md py-1 pr-2 text-left hover:bg-search-bg"
+                style={{ paddingLeft: (depth + 1) * 14 }}
+              >
+                <span className="flex size-5 shrink-0 items-center justify-center text-muted">
+                  <ChevronRight size={13} className={`transition-transform ${isOpen ? 'rotate-90' : ''}`} />
+                </span>
+                <span className="min-w-0 flex-1 text-[12px] font-bold tracking-wide text-heading uppercase">{plural(type)}</span>
+                <span className="shrink-0 rounded-full bg-orange/10 px-1.5 text-[10px] font-bold text-orange">{list.length}</span>
+              </button>
+              {isOpen && <ul>{list.map((k) => node(k, depth + 2))}</ul>}
+            </li>
+          )
+        })}
+      </ul>
     )
   }
 
@@ -299,3 +335,5 @@ export function BodiesPanel({
     </div>
   )
 }
+
+const plural = (type: string) => (/y$/i.test(type) ? `${type.slice(0, -1)}ies` : /s$/i.test(type) ? type : `${type}s`)

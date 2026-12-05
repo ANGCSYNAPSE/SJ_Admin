@@ -25,6 +25,7 @@ import { UserDetail } from './pages/users/UserDetail'
 import { ContactInquiries } from './pages/contact/ContactInquiries'
 import { Referrals } from './pages/referrals/Referrals'
 import { ReferralPerson } from './pages/referrals/ReferralPerson'
+import { Upgrades } from './pages/upgrades/Upgrades'
 import { Teams } from './pages/teams/Teams'
 import { Certificates } from './pages/certificates/Certificates'
 import { SevaActivities } from './pages/seva/SevaActivities'
@@ -46,7 +47,7 @@ const categoryPages: { path: string; types: RegistrationType[] }[] = [
 
 const builtPaths = new Set([
   '/', '/blog-posts', '/events', '/users', '/advertisement', '/registrations', '/payments', '/notifications', '/verification',
-  '/volunteers', '/gallery', '/contact-inquiries', '/referrals', '/teams', '/certificates', '/seva-activities', '/roles', '/donations', '/seva-cards', '/settings', ...categoryPages.map((page) => page.path),
+  '/volunteers', '/gallery', '/contact-inquiries', '/referrals', '/upgrades', '/teams', '/certificates', '/seva-activities', '/roles', '/donations', '/seva-cards', '/settings', ...categoryPages.map((page) => page.path),
 ])
 const placeholderPaths = navItems.map((item) => item.path).filter((path) => !builtPaths.has(path))
 
@@ -77,6 +78,7 @@ function App() {
           <Route path="/contact-inquiries" element={<ContactInquiries />} />
           <Route path="/referrals" element={<Referrals />} />
           <Route path="/referrals/:userId" element={<ReferralPerson />} />
+          <Route path="/upgrades" element={<Upgrades />} />
           <Route path="/teams" element={<Teams />} />
           <Route path="/certificates" element={<Certificates />} />
           <Route path="/seva-activities" element={<SevaActivities />} />

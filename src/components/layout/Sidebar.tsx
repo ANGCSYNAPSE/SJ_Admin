@@ -49,7 +49,7 @@ function Groups({ pathname, pending }: { pathname: string; pending: PendingCount
   // One group is open at a time. Moving to a page opens its group; the admin can open or close any other.
   const [state, setState] = useState({ at: current, open: current })
   const open = state.at === current ? state.open : current
-  const countOf = (key?: keyof PendingCounts) => (key && pending ? pending[key] : 0)
+  const countOf = (key?: keyof PendingCounts) => (key && pending ? (pending[key] ?? 0) : 0)
 
   return (
     <>

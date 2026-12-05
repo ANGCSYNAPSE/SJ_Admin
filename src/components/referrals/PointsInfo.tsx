@@ -8,14 +8,21 @@ type Part = keyof PointsBreakdown['parts']
 /** What each source of points is, in the words the team uses. `each` says what one entry is. */
 const PART_INFO: Record<Part, { label: string; tag: string; text: string; each: string; style: string }> = {
   welcome: {
-    label: 'Joining bonus',
+    label: 'Welcome bonus',
     tag: 'Welcome',
-    text: 'Given once, to a person who registered with someone’s referral code.',
+    text: 'Given once to every new person, with or without a referral code.',
     each: 'joining',
     style: 'bg-[#eaf3ff] text-[#1d4f91]',
   },
+  bonus: {
+    label: 'Referral bonus',
+    tag: 'Bonus',
+    text: 'Extra points, given once, to a new person who joined with someone’s referral code.',
+    each: 'joining',
+    style: 'bg-[#e0f2fe] text-[#075985]',
+  },
   direct: {
-    label: 'Own referrals',
+    label: 'Referral rewards',
     tag: 'Level 1',
     text: 'People who registered with this person’s own code.',
     each: 'person',
@@ -29,9 +36,9 @@ const PART_INFO: Record<Part, { label: string; tag: string; text: string; each: 
     style: 'bg-[#fdecef] text-[#9b2335]',
   },
   main: {
-    label: 'Main account share',
-    tag: 'Main',
-    text: 'The main account’s share of every new person in the whole tree.',
+    label: 'Platform reward',
+    tag: 'Master',
+    text: 'The main account’s reward for every registration anywhere in the tree (a % of the direct referral reward).',
     each: 'person',
     style: 'bg-[#f3e8ff] text-[#6b21a8]',
   },
@@ -49,6 +56,13 @@ const PART_INFO: Record<Part, { label: string; tag: string; text: string; each: 
     each: 'seva',
     style: 'bg-[#e8f7ee] text-[#1e7b3a]',
   },
+  promotion: {
+    label: 'Promotional rewards',
+    tag: 'Promo',
+    text: 'Points from a campaign or special activity, given by an admin.',
+    each: 'reward',
+    style: 'bg-[#fce7f3] text-[#9d174d]',
+  },
   adjustment: {
     label: 'By the team',
     tag: 'Adjusted',
@@ -56,12 +70,27 @@ const PART_INFO: Record<Part, { label: string; tag: string; text: string; each: 
     each: 'change',
     style: 'bg-[#eef0f3] text-[#4b5563]',
   },
+  redeemed: {
+    label: 'Used for discounts',
+    tag: 'Redeemed',
+    text: 'Points spent for a discount on seva or the registration fee (only once the payment went through).',
+    each: 'payment',
+    style: 'bg-[#fee2e2] text-[#991b1b]',
+  },
+  refund: {
+    label: 'Given back',
+    tag: 'Refund',
+    text: 'Spent points given back because the payment was cancelled or refunded.',
+    each: 'refund',
+    style: 'bg-[#dcfce7] text-[#166534]',
+  },
 }
 
 /** Which source one ledger entry belongs to. */
 function partOf(kind: LedgerKind, level: number | null): Part {
   if (kind === 'referral') return (level ?? 1) > 1 ? 'chain' : 'direct'
   if (kind === 'network') return 'main'
+  if (kind === 'redemption') return 'redeemed'
   return kind
 }
 
@@ -75,7 +104,10 @@ export function EntryTag({ kind, level }: { kind: LedgerKind; level: number | nu
   )
 }
 
-const ORDER: Part[] = ['welcome', 'direct', 'chain', 'main', 'milestone', 'seva', 'adjustment']
+const ORDER: Part[] = ['welcome', 'bonus', 'direct', 'chain', 'main', 'milestone', 'seva', 'promotion', 'adjustment', 'redeemed', 'refund']
+const EMPTY = { points: 0, count: 0 }
+/** A source's numbers (an older backend leaves the newer sources out). */
+const partIn = (breakdown: PointsBreakdown, key: Part) => breakdown.parts[key] ?? EMPTY
 
 /**
  * A small "i" that shows `children` on hover or keyboard focus. The panel is drawn on top of the page (not inside the
@@ -127,7 +159,7 @@ export function InfoTip({ children, label = 'More about this', className = '' }:
 
 /** Each source of points with how many entries, the points, and the total underneath. Empty sources are left out. */
 export function BreakdownList({ breakdown, title }: { breakdown: PointsBreakdown; title?: string }) {
-  const used = ORDER.filter((key) => breakdown.parts[key].count > 0 || breakdown.parts[key].points !== 0)
+  const used = ORDER.filter((key) => partIn(breakdown, key).count > 0 || partIn(breakdown, key).points !== 0)
   return (
     <div className="flex flex-col gap-2">
       {title && <p className="text-[12px] font-bold text-heading">{title}</p>}
@@ -136,7 +168,7 @@ export function BreakdownList({ breakdown, title }: { breakdown: PointsBreakdown
       ) : (
         <ul className="flex flex-col gap-1.5">
           {used.map((key) => {
-            const part = breakdown.parts[key]
+            const part = partIn(breakdown, key)
             const info = PART_INFO[key]
             return (
               <li key={key} className="flex items-start gap-2">
@@ -145,7 +177,7 @@ export function BreakdownList({ breakdown, title }: { breakdown: PointsBreakdown
                   <span className="block font-semibold text-heading">{info.label}</span>
                   <span className="block text-[11px] text-muted">
                     {part.count} {part.count === 1 ? info.each : `${info.each}s`}
-                    {key !== 'adjustment' && part.count > 0 && part.points % part.count === 0 ? ` × ${part.points / part.count}` : ''}
+                    {key !== 'adjustment' && key !== 'redeemed' && key !== 'refund' && part.count > 0 && part.points % part.count === 0 ? ` × ${part.points / part.count}` : ''}
                   </span>
                 </span>
                 <span className={`shrink-0 font-bold ${part.points < 0 ? 'text-red-600' : 'text-maroon'}`}>
@@ -168,16 +200,16 @@ export function BreakdownList({ breakdown, title }: { breakdown: PointsBreakdown
 /** The sources as small coloured tags with their points, for a row or a card (no hover needed). */
 export function BreakdownTags({ breakdown, max = 4 }: { breakdown: PointsBreakdown; max?: number }) {
   // biggest first, so a row's main source is never hidden behind "+N more"
-  const used = ORDER.filter((key) => breakdown.parts[key].points !== 0).sort(
-    (a, b) => Math.abs(breakdown.parts[b].points) - Math.abs(breakdown.parts[a].points),
+  const used = ORDER.filter((key) => partIn(breakdown, key).points !== 0).sort(
+    (a, b) => Math.abs(partIn(breakdown, b).points) - Math.abs(partIn(breakdown, a).points),
   )
   if (!used.length) return null
   return (
     <span className="flex flex-wrap gap-1">
       {used.slice(0, max).map((key) => (
         <span key={key} title={PART_INFO[key].label} className={`rounded px-1.5 py-px text-[10px] font-semibold ${PART_INFO[key].style}`}>
-          {PART_INFO[key].tag} {breakdown.parts[key].points > 0 ? '+' : ''}
-          {breakdown.parts[key].points.toLocaleString('en-IN')}
+          {PART_INFO[key].tag} {partIn(breakdown, key).points > 0 ? '+' : ''}
+          {partIn(breakdown, key).points.toLocaleString('en-IN')}
         </span>
       ))}
       {used.length > max && <span className="text-[10px] text-muted">+{used.length - max} more</span>}

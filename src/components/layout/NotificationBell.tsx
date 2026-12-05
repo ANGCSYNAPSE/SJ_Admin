@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Bell, BadgeCheck, HandCoins, HeartHandshake, Mail, UserPlus, FileText, type LucideIcon } from 'lucide-react'
+import { Bell, BadgeCheck, Crown, HandCoins, HeartHandshake, Mail, UserPlus, FileText, type LucideIcon } from 'lucide-react'
 import { fetchActivity, type Activity, type ActivityKind } from '../../api/activity'
 import { formatRelativeTime } from '../../lib/format'
 import { useAuth } from '../../context/AuthContext'
@@ -13,6 +13,7 @@ const icons: Record<ActivityKind, { Icon: LucideIcon; tint: string }> = {
   payment: { Icon: HandCoins, tint: 'bg-green-100 text-green-700' },
   donation: { Icon: HeartHandshake, tint: 'bg-rose-100 text-rose-700' },
   message: { Icon: Mail, tint: 'bg-amber-100 text-amber-700' },
+  upgrade: { Icon: Crown, tint: 'bg-orange-100 text-orange-700' },
 }
 
 /**
