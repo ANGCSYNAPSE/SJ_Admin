@@ -107,7 +107,7 @@ export function Sidebar() {
   return (
     <aside className="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-sidebar-border bg-sidebar">
       <div className="flex justify-center border-b border-sidebar-border px-5 py-2">
-        <img src={brandLogo} alt="Shyam Jagat" className="h-24 w-28 object-cover" />
+        <img src={brandLogo} alt="Shyam Jagat Foundation" className="h-24 w-28 object-cover" />
       </div>
 
       <nav aria-label="Admin menu" className="flex-1 space-y-0.5 overflow-y-auto px-3 py-3 scrollbar-none">

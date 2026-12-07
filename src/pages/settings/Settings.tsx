@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  Award,
   Building2,
+  Check,
   ExternalLink,
   Gift,
   KeyRound,
@@ -14,7 +16,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { apiErrorMessage, apiFieldErrors } from '../../api/client'
-import { fetchSiteSettings, saveSiteSettings, signOutEverywhere, type SettingsSection, type SiteSettings } from '../../api/settings'
+import { CERTIFICATE_DESIGNS, fetchSiteSettings, saveSiteSettings, signOutEverywhere, type SettingsSection, type SiteSettings } from '../../api/settings'
 import { fetchReferralRules } from '../../api/referrals'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../components/ui/Toast'
@@ -30,6 +32,7 @@ const SECTIONS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: 'social', label: 'Social media', icon: Share2 },
   { id: 'announcement', label: 'Website notice', icon: Megaphone },
   { id: 'darshan', label: 'Live darshan', icon: MonitorPlay },
+  { id: 'certificate', label: 'Certificate design', icon: Award },
   { id: 'referrals', label: 'Referral network', icon: Gift },
   { id: 'security', label: 'Account & security', icon: ShieldCheck },
 ]
@@ -84,7 +87,7 @@ function SaveButton({ busy, onClick, label = 'Save' }: { busy: boolean; onClick:
 }
 
 /**
- * The admin's Settings: what the website shows about Shyam Jagat (contact details, social links, a notice across the top,
+ * The admin's Settings: what the website shows about Shyam Jagat Foundation (contact details, social links, a notice across the top,
  * the live darshan channel), the referral network's main account, and this admin's own sign-ins.
  */
 export function Settings() {
@@ -156,6 +159,8 @@ export function Settings() {
   const social = draft.social
   const notice = draft.announcement
   const darshan = draft.darshan
+  // an older backend sends no certificate section: Royal Blue, as the website shows then
+  const design = draft.certificate?.design ?? 'sapphire'
 
   return (
     <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
@@ -261,6 +266,39 @@ export function Settings() {
                 Open the live aarti <ExternalLink size={13} />
               </a>
             )}
+          </div>
+        </Card>
+
+        <Card id="certificate" icon={Award} title="Certificate design" text="Members do not choose a design: every certificate of appreciation on the website is drawn in the one chosen here.">
+          <div role="radiogroup" aria-label="Certificate design" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {CERTIFICATE_DESIGNS.map((d) => {
+              const on = design === d.id
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => set('certificate', { design: d.id })}
+                  className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors ${on ? 'border-orange bg-orange/5 ring-2 ring-orange/30' : 'border-card-border hover:bg-search-bg'}`}
+                >
+                  <span className="flex h-10 w-14 shrink-0 overflow-hidden rounded-md border border-card-border" aria-hidden>
+                    {d.colours.map((c) => (
+                      <span key={c} className="flex-1" style={{ background: c }} />
+                    ))}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-heading">{d.name}</span>
+                    {d.id === 'sapphire' && <span className="block text-[11px] text-muted">Default</span>}
+                  </span>
+                  {on && <Check size={16} className="shrink-0 text-orange" />}
+                </button>
+              )
+            })}
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <SaveButton busy={busy === 'certificate'} onClick={() => save('certificate')} />
+            {(saved.certificate?.design ?? 'sapphire') !== design && <span className="text-[12px] text-muted">Not saved yet: members still see {CERTIFICATE_DESIGNS.find((d) => d.id === (saved.certificate?.design ?? 'sapphire'))?.name}.</span>}
           </div>
         </Card>
 

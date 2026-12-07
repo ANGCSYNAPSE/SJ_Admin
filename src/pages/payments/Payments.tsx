@@ -155,7 +155,7 @@ function Overview() {
         <Stat label="Not paid yet" value={String(data.members.unpaid)} icon={CircleAlert} tone="bg-red-500" hint={`of ${data.members.total} members`} />
       </div>
       <p className="text-[13px] text-muted">
-        Fee: {rupees(data.fee.total)} in total, at least {rupees(data.fee.minimum)} for the first payment.
+        Fee: {rupees(data.fee.total)}{data.fee.minimum < data.fee.total ? `, at least ${rupees(data.fee.minimum)} for the first payment` : ', paid in one go'}.
         {data.outstanding.failedAttempts > 0 && ` ${data.outstanding.failedAttempts} failed attempt(s).`}
         {data.outstanding.abandonedCheckouts > 0 && ` ${data.outstanding.abandonedCheckouts} checkout(s) started but not finished.`}
       </p>
@@ -261,7 +261,7 @@ function Owing() {
                         onClick={() =>
                           setComposer({
                             recipients: [{ userId: u.id, name: u.fullName }],
-                            message: `${rupees(u.balance)} of your Shyam Jagat registration fee is still pending. Please complete the payment from your profile.`,
+                            message: `${rupees(u.balance)} of your Shyam Jagat Foundation registration fee is still pending. Please complete the payment from your profile.`,
                           })
                         }
                         className="flex items-center gap-1.5 rounded-md border border-card-border-alt px-2.5 py-1.5 font-semibold text-heading hover:bg-search-bg"
@@ -589,8 +589,8 @@ function FeeAndRazorpay() {
           <h2 className="font-display text-lg font-bold text-maroon">Registration fee</h2>
         </div>
         <p className="text-[13px] text-body">
-          One fee, payable in parts. The first payment must be at least the minimum; the balance can be paid later. Changes apply to the next
-          payment; what members have already paid is never touched.
+          The fee is paid in one go when the minimum equals the total (₹1,100 now). A lower minimum lets people pay in parts. Changes apply to
+          the next payment; what members have already paid is never touched.
         </p>
         <label className="text-xs font-semibold text-heading">
           Total fee (₹)

@@ -171,7 +171,7 @@ export function ReferralPerson() {
                   autoFocus
                   onFocus={(e) => e.currentTarget.select()}
                   value={newCode}
-                  maxLength={12}
+                  maxLength={20}
                   onChange={(e) => setNewCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
                   onKeyDown={(e) => e.key === 'Enter' && saveCode()}
                   aria-label="New referral code"
@@ -185,7 +185,7 @@ export function ReferralPerson() {
                 </button>
               </div>
               <p className={`text-[12px] ${codeError ? 'text-red-600' : 'text-muted'}`}>
-                {codeError ?? '6 to 12 letters and numbers. Their old code keeps working for them, and nobody else can take it.'}
+                {codeError ?? '4 to 20 letters or numbers (a name or a mobile number). Their old code keeps working for them, and nobody else can take it.'}
               </p>
             </div>
           )}

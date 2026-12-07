@@ -195,7 +195,7 @@ function TemplateEditor({ setup, template, onClose, onSaved }: { setup: Certific
             <Upload value={form.backgroundUrl} onChange={(url) => set({ backgroundUrl: url })} text="Upload a background" />
           </div>
           <div className={label}>
-            Logo (the Shyam Jagat logo if none)
+            Logo (the Shyam Jagat Foundation logo if none)
             <Upload value={form.logoUrl} onChange={(url) => set({ logoUrl: url })} text="Upload a logo" />
           </div>
         </div>

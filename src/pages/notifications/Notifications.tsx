@@ -73,7 +73,7 @@ const templates: { label: string; category: NotificationCategory; kind: Notifica
     category: 'announcement',
     kind: 'success',
     title: 'Jai Shri Shyam',
-    message: 'Warm wishes to you and your family on this auspicious day from everyone at Shyam Jagat. May Baba Shyam bless you.',
+    message: 'Warm wishes to you and your family on this auspicious day from everyone at Shyam Jagat Foundation. May Baba Shyam bless you.',
     link: '',
   },
   {
@@ -97,7 +97,7 @@ const templates: { label: string; category: NotificationCategory; kind: Notifica
     category: 'update',
     kind: 'info',
     title: 'Something new for you',
-    message: 'We have added something new on Shyam Jagat. Take a look and tell us what you think.',
+    message: 'We have added something new on Shyam Jagat Foundation. Take a look and tell us what you think.',
     link: '/blog',
   },
 ]

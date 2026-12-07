@@ -38,7 +38,7 @@ export function Login() {
     <div className="flex min-h-svh items-center justify-center bg-page px-4">
       <div className="w-full max-w-sm rounded-2xl border border-card-border bg-white p-8 shadow-[0_4px_6px_rgba(107,31,31,0.04)]">
         <div className="flex flex-col items-center gap-2 text-center">
-          <img src={brandLogo} alt="Shyam Jagat" className="h-50 w-auto object-contain" />
+          <img src={brandLogo} alt="Shyam Jagat Foundation" className="h-50 w-auto object-contain" />
           <p className="font-display text-xl font-bold text-maroon">Admin Panel</p>
           <p className="text-xs text-muted">Sign in to manage the devotional ecosystem</p>
         </div>
