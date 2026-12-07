@@ -119,7 +119,7 @@ export function Referrals() {
         When someone finishes registering with a code, the new person gets <b>{rules?.joinerPoints ?? data.welcomePoints ?? 0} points</b>
         {rules?.welcomePoints !== undefined ? ` (${rules.welcomePoints} welcome + ${rules.referralBonusPoints} bonus; ${rules.welcomePoints} without a code)` : ''} and the owner of the code gets{' '}
         <b>{data.pointsPerReferral} points</b>
-        {data.ledger && rules && rules.levelPoints.length > 1 && (
+        {data.ledger && rules && (rules.levelPoints.length > 1 || rules.deeperPoints > 0) && (
           <>
             ; the people above them get {rules.levelPoints.slice(1).map((p, i) => `${p} (level ${i + 2})`).join(', ')}
             {rules.deeperPoints ? ` and ${rules.deeperPoints} at every deeper level` : ''}

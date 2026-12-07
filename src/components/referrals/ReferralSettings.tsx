@@ -56,10 +56,13 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
     }
   }
 
-  const masterPoints = Math.round(((rules.levelPoints[0] ?? 0) * (rules.masterPercent ?? 0)) / 100)
-
-  const setLevel = (index: number, value: string) =>
-    setRules({ ...rules, levelPoints: rules.levelPoints.map((p, i) => (i === index ? num(value) : p)) })
+  const direct = rules.levelPoints[0] ?? 0
+  const masterPoints = Math.round((direct * (rules.masterPercent ?? 0)) / 100)
+  const ups = rules.uplinePercents ?? []
+  const deeper = rules.deeperPercent ?? 0
+  const pointsOf = (percent: number) => Math.round((direct * percent) / 100)
+  const pct = (v: string) => Math.min(100, Math.max(0, Number(v) || 0))
+  const setUp = (index: number, value: string) => setRules({ ...rules, uplinePercents: ups.map((p, i) => (i === index ? pct(value) : p)) })
 
   const editMilestone = (index: number, patch: Partial<ReferralMilestone>) =>
     setMilestones(milestones.map((m, i) => (i === index ? { ...m, ...patch } : m)))
@@ -79,14 +82,17 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
           <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
             Welcome bonus (everyone)
             <input type="number" min={0} value={rules.welcomePoints ?? 0} onChange={(e) => setRules({ ...rules, welcomePoints: num(e.target.value) })} className={input} />
+            <span className="text-[11px] font-normal text-muted">All that someone who comes straight to the website gets.</span>
           </label>
           <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
             Referral bonus (joined with a code)
             <input type="number" min={0} value={rules.referralBonusPoints ?? 0} onChange={(e) => setRules({ ...rules, referralBonusPoints: num(e.target.value) })} className={input} />
+            <span className="text-[11px] font-normal text-muted">On top of the welcome bonus.</span>
           </label>
           <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
-            Every level after the list
-            <input type="number" min={0} value={rules.deeperPoints} onChange={(e) => setRules({ ...rules, deeperPoints: num(e.target.value) })} className={input} />
+            Direct referrer (owns the code)
+            <input type="number" min={0} value={direct} onChange={(e) => setRules({ ...rules, levelPoints: [num(e.target.value), ...rules.levelPoints.slice(1)] })} className={input} />
+            <span className="text-[11px] font-normal text-muted">The levels above are a % of this.</span>
           </label>
           <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
             Milestones count
@@ -98,16 +104,26 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className="text-[13px] font-semibold text-heading">By level</span>
+          <div>
+            <span className="text-[13px] font-semibold text-heading">Up the chain (% of the direct referrer's {direct} points)</span>
+            <p className="text-[11px] text-muted">
+              The reward climbs from the new person up through everyone above them to the top. Level 2 is the referrer's own referrer,
+              level 3 the one above them, and so on. 0% pays nothing at that level.
+            </p>
+          </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-            {rules.levelPoints.map((p, i) => (
+            {ups.map((p, i) => (
               <div key={i} className="relative flex flex-col gap-1">
-                <span className="text-[11px] text-muted">{i === 0 ? 'Level 1 (owns the code)' : `Level ${i + 1}`}</span>
-                <input type="number" min={0} value={p} onChange={(e) => setLevel(i, e.target.value)} className={input} />
-                {i > 0 && i === rules.levelPoints.length - 1 && (
+                <span className="text-[11px] text-muted">Level {i + 2}</span>
+                <div className="relative">
+                  <input type="number" min={0} max={100} step={0.5} value={p} onChange={(e) => setUp(i, e.target.value)} className={`${input} pr-7`} />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-muted">%</span>
+                </div>
+                <span className="text-[11px] text-muted">= {pointsOf(p)} points</span>
+                {i === ups.length - 1 && (
                   <button
                     type="button"
-                    onClick={() => setRules({ ...rules, levelPoints: rules.levelPoints.slice(0, -1) })}
+                    onClick={() => setRules({ ...rules, uplinePercents: ups.slice(0, -1) })}
                     className="absolute right-1 top-0 text-muted hover:text-red-600"
                     aria-label="Remove this level"
                   >
@@ -116,22 +132,31 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
                 )}
               </div>
             ))}
-            {rules.levelPoints.length < 50 && (
+            {ups.length < 49 && (
               <button
                 type="button"
-                onClick={() => setRules({ ...rules, levelPoints: [...rules.levelPoints, rules.deeperPoints] })}
-                className="mt-5 flex items-center justify-center gap-1 rounded-lg border border-dashed border-card-border text-[12px] font-semibold text-orange hover:bg-search-bg"
+                onClick={() => setRules({ ...rules, uplinePercents: [...ups, deeper] })}
+                className="mt-5 flex h-[38px] items-center justify-center gap-1 rounded-lg border border-dashed border-card-border text-[12px] font-semibold text-orange hover:bg-search-bg"
               >
-                <Plus size={13} /> Level {rules.levelPoints.length + 1}
+                <Plus size={13} /> Level {ups.length + 2}
               </button>
             )}
+            <div className="flex flex-col gap-1">
+              <span className="text-[11px] text-muted">Every level above{ups.length ? ` ${ups.length + 1}` : ' 1'}</span>
+              <div className="relative">
+                <input type="number" min={0} max={100} step={0.5} value={deeper} onChange={(e) => setRules({ ...rules, deeperPercent: pct(e.target.value) })} className={`${input} pr-7`} />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-muted">%</span>
+              </div>
+              <span className="text-[11px] text-muted">= {pointsOf(deeper)} points each</span>
+            </div>
           </div>
-          <p className="text-[11px] text-muted">
+          <p className="rounded-lg bg-search-bg px-3 py-2 text-[12px] text-body">
             Example: A refers B. B gets {(rules.welcomePoints ?? 0) + (rules.referralBonusPoints ?? 0)} ({rules.welcomePoints ?? 0} welcome +{' '}
-            {rules.referralBonusPoints ?? 0} bonus), A gets {rules.levelPoints[0] ?? 0}
-            {rules.levelPoints.length > 1 || rules.deeperPoints > 0 ? `, and the people above A get ${rules.levelPoints.slice(1).join(', ') || rules.deeperPoints} by level` : ''}, and the main
-            account gets {masterPoints}. Someone who joins without a code gets {rules.welcomePoints ?? 0}. The spec pays the direct referrer only: leave
-            just level 1.
+            {rules.referralBonusPoints ?? 0} bonus) and A gets {direct}
+            {ups.length > 0 || deeper > 0
+              ? `; the people above A get ${[...ups.map((p, i) => `${pointsOf(p)} (level ${i + 2})`), ...(deeper > 0 ? [`${pointsOf(deeper)} at every level after`] : [])].join(', ')}`
+              : '; no one above A earns'}
+            ; the main account gets {masterPoints}. Someone who joins without a code gets {rules.welcomePoints ?? 0}. 1 point = ₹1 (set under Rewards).
           </p>
         </div>
 

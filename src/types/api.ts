@@ -365,7 +365,11 @@ export interface PointsBreakdown {
     Partial<Record<'bonus' | 'promotion' | 'redeemed' | 'refund', PointsPart>>
 }
 
-/** The referral rules. levelPoints[0] = level 1 (whoever owns the code); deeperPoints = every level after the list. */
+/**
+ * The referral rules. levelPoints[0] = level 1 (whoever owns the code). The levels above earn a percentage of it:
+ * uplinePercents[0] = level 2, [1] = level 3, ...; deeperPercent = every level after the list, up to the top. The server works
+ * out levelPoints[1..] and deeperPoints from these.
+ */
 export interface ReferralRules {
   /** Every new person, with or without a code. */
   welcomePoints: number
@@ -375,6 +379,8 @@ export interface ReferralRules {
   joinerPoints?: number
   levelPoints: number[]
   deeperPoints: number
+  uplinePercents?: number[]
+  deeperPercent?: number
   milestoneBasis: 'network' | 'direct'
   /** The main account at the top of the tree (an admin); null = the first full admin. */
   rootUserId?: string | null

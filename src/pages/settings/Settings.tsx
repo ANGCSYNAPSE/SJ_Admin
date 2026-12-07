@@ -308,7 +308,10 @@ export function Settings() {
               {[
                 ['New person', `${rules.welcomePoints ?? 0} welcome + ${rules.referralBonusPoints ?? 0} with a code`],
                 ['Owner of the code', `${rules.levelPoints[0] ?? 0} points`],
-                ['Higher levels', rules.levelPoints.slice(1).map((p, i) => `L${i + 2}: ${p}`).join(' · ') || 'None (direct only)'],
+                [
+                  'Up the chain',
+                  [...(rules.uplinePercents ?? []).map((p, i) => `L${i + 2}: ${p}%`), ...(rules.deeperPercent ? [`then ${rules.deeperPercent}%`] : [])].join(' · ') || 'None (direct only)',
+                ],
                 ['Main account, per registration', `${rules.rootPoints ?? 0} points (${rules.masterPercent ?? 0}%)`],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-lg bg-search-bg px-3 py-2.5">
