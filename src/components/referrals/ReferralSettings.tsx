@@ -305,7 +305,7 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
           </button>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1000px] text-left text-[13px]">
+          <table className="w-full min-w-[1080px] text-left text-[13px]">
             <thead className="text-[11px] uppercase text-[#666]">
               <tr>
                 {['Order', 'Medal', 'Metal', 'Step', 'Name', 'From (people)', 'Points', 'Benefits', 'On', 'Reached', ''].map((h) => (
@@ -318,7 +318,7 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
             <tbody>
               {milestones.map((m, i) => (
                 <tr key={m.id ?? `new-${i}`} className="border-t border-card-border-alt">
-                  <td className="w-16 px-2 py-1.5">
+                  <td className="w-[84px] min-w-[84px] px-2 py-1.5">
                     <input type="number" min={1} value={m.level} onChange={(e) => editMilestone(i, { level: Math.max(1, num(e.target.value)) })} className={input} />
                   </td>
                   <td className="px-2 py-1.5">
