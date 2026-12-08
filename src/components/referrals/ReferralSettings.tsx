@@ -10,6 +10,54 @@ import type { AdminUser, ReferralMilestone, ReferralRules } from '../../types/ap
 const input = 'w-full rounded-lg border border-card-border bg-white px-3 py-2 text-sm text-heading focus:border-orange focus:outline-none'
 const num = (v: string) => Math.max(0, Math.floor(Number(v) || 0))
 
+/** The ranks' metals, lowest first, with the colours their medals use on the site. */
+const RANK_METALS = [
+  { key: 'bronze', label: 'Bronze', hi: '#f8d0a8', mid: '#c27a3e', lo: '#6e3a13' },
+  { key: 'silver', label: 'Silver', hi: '#ffffff', mid: '#c3c9d1', lo: '#6f7885' },
+  { key: 'gold', label: 'Gold', hi: '#fff3c0', mid: '#e2ad2f', lo: '#8a5a08' },
+  { key: 'platinum', label: 'Platinum', hi: '#ffffff', mid: '#b8cde1', lo: '#4f6b88' },
+  { key: 'diamond', label: 'Diamond', hi: '#f2feff', mid: '#68d3f1', lo: '#156b94' },
+  { key: 'crown', label: 'Crown', hi: '#f4e6ff', mid: '#a265e2', lo: '#45166f' },
+  { key: 'arc', label: 'Arc', hi: '#ffe6b5', mid: '#f2711d', lo: '#7a1c0d' },
+] as const
+
+const metalName = (tier: string) => RANK_METALS.find((r) => r.key === tier)?.label ?? tier
+
+/** A name the admin has not written themselves ("Silver 2", "Level 4"), so it may follow the metal and step. */
+const isStandardName = (m: ReferralMilestone) => /^(Level \d+|(Bronze|Silver|Gold|Platinum|Diamond|Crown|Arc) [123])$/.test(m.name)
+
+/** The standard targets: Bronze 3 at 1, Bronze 2 from 2, Bronze 1 from 6, Silver 3 from 11, Silver 2 from 26, then each step doubles. */
+const STANDARD_TARGETS = [1, 2, 6, 11, 26, 51, 101, 201, 401, 801, 1601, 3201, 6401, 12801, 25601, 51201, 102401, 204801, 409601, 819201, 1638401]
+
+/** The 21 standard ranks, keeping each existing rank (its id, points and benefits) where the metal and step match. */
+function standardRanks(current: ReferralMilestone[]): ReferralMilestone[] {
+  const ranks = RANK_METALS.flatMap((r, t) =>
+    [3, 2, 1].map((division, d) => {
+      const i = t * 3 + d
+      const had = current.find((m) => m.tier === r.key && m.division === division)
+      return { ...(had ?? { points: 0, benefits: null }), level: i + 1, name: `${r.label} ${division}`, tier: r.key, division, target: STANDARD_TARGETS[i], isActive: true }
+    }),
+  )
+  // plain milestones stay in the list, after the ranks, switched off (one somebody reached is kept, never deleted)
+  const rest = current.filter((m) => !m.tier).map((m, i) => ({ ...m, level: 100 + i, isActive: false }))
+  return [...ranks, ...rest]
+}
+
+/** A small round swatch of the metal with the step in it (the site draws the full medal). */
+function MedalSwatch({ tier, division }: { tier?: string | null; division?: number | null }) {
+  const metal = RANK_METALS.find((r) => r.key === tier)
+  if (!metal) return <span className="text-muted">—</span>
+  return (
+    <span
+      className="flex size-7 items-center justify-center rounded-full font-serif text-[13px] font-bold shadow-sm"
+      style={{ background: `radial-gradient(circle at 35% 30%, ${metal.hi}, ${metal.mid} 60%, ${metal.lo})`, color: metal.lo, boxShadow: `inset 0 0 0 2px ${metal.hi}99` }}
+      title={`${metal.label} ${division ?? ''}`}
+    >
+      {division ?? ''}
+    </span>
+  )
+}
+
 /** The referral rules (points by level) and the network milestones, both the admin's to set. */
 export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
   const toast = useToast()
@@ -95,7 +143,7 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
             <span className="text-[11px] font-normal text-muted">The levels above are a % of this.</span>
           </label>
           <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
-            Milestones count
+            Ranks count
             <select value={rules.milestoneBasis} onChange={(e) => setRules({ ...rules, milestoneBasis: e.target.value as ReferralRules['milestoneBasis'] })} className={input}>
               <option value="network">Whole network (all levels)</option>
               <option value="direct">Only people they referred themselves</option>
@@ -237,18 +285,30 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
       </section>
 
       <section className="flex flex-col gap-4 rounded-xl border border-card-border-alt bg-white p-5">
-        <div>
-          <h2 className="font-display text-lg font-bold text-maroon">Network milestones</h2>
-          <p className="text-[13px] text-body">
-            Reached when a person’s network grows to the target. Each is reached once and kept. Points and benefits are 0 / empty until you
-            set them. Saving checks everyone against the new targets.
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-bold text-maroon">Ranks</h2>
+            <p className="max-w-[720px] text-[13px] text-body">
+              Seven metals, Bronze to Arc, each in three steps: 3 first, then 2, then 1. A person moves up by themselves as soon as enough
+              people are under them (as “Ranks count” above says), sees a celebration on the site, and their card takes on the metal’s
+              colour and medal. A rank once reached is kept. Points are added to their wallet when they reach it. Saving checks everyone against
+              the new numbers.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMilestones(standardRanks(milestones))}
+            className="rounded-lg border border-card-border px-3 py-2 text-[13px] font-semibold text-maroon hover:bg-search-bg"
+            title="Bronze 3 at 1 person, Bronze 2 from 2, Bronze 1 from 6, Silver 3 from 11, Silver 2 from 26, then each step doubles. Not saved until you press Save."
+          >
+            Fill the standard ranks
+          </button>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-[13px]">
+          <table className="w-full min-w-[1000px] text-left text-[13px]">
             <thead className="text-[11px] uppercase text-[#666]">
               <tr>
-                {['Level', 'Name', 'People needed', 'Points', 'Benefits', 'On', 'Reached', ''].map((h) => (
+                {['Order', 'Medal', 'Metal', 'Step', 'Name', 'From (people)', 'Points', 'Benefits', 'On', 'Reached', ''].map((h) => (
                   <th key={h} className="px-2 py-2 font-semibold">
                     {h}
                   </th>
@@ -260,6 +320,45 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
                 <tr key={m.id ?? `new-${i}`} className="border-t border-card-border-alt">
                   <td className="w-16 px-2 py-1.5">
                     <input type="number" min={1} value={m.level} onChange={(e) => editMilestone(i, { level: Math.max(1, num(e.target.value)) })} className={input} />
+                  </td>
+                  <td className="px-2 py-1.5">
+                    <MedalSwatch tier={m.tier} division={m.division} />
+                  </td>
+                  <td className="w-28 px-2 py-1.5">
+                    <select
+                      value={m.tier ?? ''}
+                      onChange={(e) => {
+                        const tier = e.target.value || null
+                        const division = tier ? (m.division ?? 3) : null
+                        editMilestone(i, { tier, division, ...(isStandardName(m) ? { name: tier ? `${metalName(tier)} ${division}` : m.name } : {}) })
+                      }}
+                      className={input}
+                    >
+                      <option value="">None</option>
+                      {RANK_METALS.map((r) => (
+                        <option key={r.key} value={r.key}>
+                          {r.label}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="w-20 px-2 py-1.5">
+                    <select
+                      value={m.division ?? ''}
+                      disabled={!m.tier}
+                      onChange={(e) => {
+                        const division = Number(e.target.value)
+                        editMilestone(i, { division, ...(m.tier && isStandardName(m) ? { name: `${metalName(m.tier)} ${division}` } : {}) })
+                      }}
+                      className={input}
+                    >
+                      {!m.tier && <option value="">—</option>}
+                      {[3, 2, 1].map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
                   </td>
                   <td className="px-2 py-1.5">
                     <input value={m.name} onChange={(e) => editMilestone(i, { name: e.target.value.slice(0, 80) })} className={input} />
@@ -299,11 +398,17 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
             onClick={() => {
               const last = milestones.at(-1)
               const level = (last?.level ?? 0) + 1
-              setMilestones([...milestones, { level, name: `Level ${level}`, target: (last?.target ?? 0) + 1, points: 0, benefits: null, isActive: true }])
+              // the step after the last one: 3 → 2 → 1, then the next metal's 3
+              const at = RANK_METALS.findIndex((r) => r.key === last?.tier)
+              const step = last?.tier && last.division && last.division > 1 ? { tier: last.tier, division: last.division - 1 } : at >= 0 && at < RANK_METALS.length - 1 ? { tier: RANK_METALS[at + 1].key, division: 3 } : null
+              setMilestones([
+                ...milestones,
+                { level, name: step ? `${metalName(step.tier)} ${step.division}` : `Level ${level}`, tier: step?.tier ?? null, division: step?.division ?? null, target: (last?.target ?? 0) * 2 || 1, points: 0, benefits: null, isActive: true },
+              ])
             }}
             className="flex items-center gap-1 rounded-lg border border-dashed border-card-border px-3 py-2 text-[13px] font-semibold text-orange hover:bg-search-bg"
           >
-            <Plus size={14} /> Add milestone
+            <Plus size={14} /> Add a step
           </button>
           <button
             type="button"
@@ -318,7 +423,7 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
             className="flex items-center gap-2 rounded-lg bg-orange px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
           >
             {busy === 'milestones' && <Loader2 size={14} className="animate-spin" />}
-            Save milestones
+            Save ranks
           </button>
         </div>
       </section>

@@ -197,7 +197,7 @@ export function Referrals() {
                       ...(data.ledger
                         ? [
                             ['Network', 'Everyone below them at every level: their referrals, their referrals’ referrals, and so on.'],
-                            ['Milestone', 'The highest milestone they reached.'],
+                            ['Rank', 'The highest rank they reached (Bronze 3 … Arc 1).'],
                           ]
                         : []),
                       ['Points', 'Their total. Hover the i next to a number to see where it came from.'],
@@ -235,7 +235,7 @@ export function Referrals() {
                     <td className="px-5 py-3 font-mono tracking-wider text-heading">{p.code}</td>
                     <td className="px-5 py-3 text-heading">{p.count}</td>
                     {data.ledger && <td className="px-5 py-3 text-heading">{p.network ?? 0}</td>}
-                    {data.ledger && <td className="px-5 py-3 text-body">{p.milestone ? `Level ${p.milestone}` : '—'}</td>}
+                    {data.ledger && <td className="px-5 py-3 text-body">{p.rank?.name ?? (p.milestone ? `Level ${p.milestone}` : '—')}</td>}
                     <td className="min-w-[200px] px-5 py-3">
                       <span className="flex items-center gap-1.5 font-bold text-maroon">
                         {p.points.toLocaleString('en-IN')}

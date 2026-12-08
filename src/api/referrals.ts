@@ -48,7 +48,17 @@ export async function fetchReferralMilestones() {
 }
 
 export async function saveReferralMilestones(milestones: ReferralMilestone[]) {
-  const body = milestones.map(({ id, level, name, target, points, benefits, isActive }) => ({ ...(id ? { id } : {}), level, name, target, points, benefits, isActive }))
+  const body = milestones.map(({ id, level, name, tier, division, target, points, benefits, isActive }) => ({
+    ...(id ? { id } : {}),
+    level,
+    name,
+    tier: tier ?? null,
+    division: tier ? (division ?? null) : null,
+    target,
+    points,
+    benefits,
+    isActive,
+  }))
   const res = await api.put<ApiEnvelope<ReferralMilestone[]>>('/admin/referrals/milestones', { milestones: body })
   return { milestones: res.data.data, message: res.data.message }
 }

@@ -342,6 +342,8 @@ export interface ReferralPersonRow {
   network?: number
   /** The highest milestone level reached. */
   milestone?: number | null
+  /** Their rank (Bronze 3 … Arc 1). */
+  rank?: { name: string; tier: string; division: number | null } | null
   invitedBy: { id: string; name: string } | null
   /** Where the points came from (after the backend update). */
   breakdown?: PointsBreakdown
@@ -456,6 +458,9 @@ export interface ReferralMilestone {
   id?: string
   level: number
   name: string
+  /** A rank's metal ("silver") and step (3 first, then 2, then 1); none for a plain milestone. */
+  tier?: string | null
+  division?: number | null
   target: number
   points: number
   benefits: string | null
