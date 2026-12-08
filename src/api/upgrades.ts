@@ -62,7 +62,7 @@ export interface UpgradeRow {
 }
 
 export interface UpgradeList {
-  counts: { requested: number; pendingApproval: number; pendingPayment: number; approved: number; rejected: number; collected: number; points: number }
+  counts: { requested: number; pendingApproval: number; pendingPayment: number; approved: number; rejected: number; collected: number; toCollect?: number; points: number }
   items: UpgradeRow[]
 }
 

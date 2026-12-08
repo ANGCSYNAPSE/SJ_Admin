@@ -104,7 +104,7 @@ export function Upgrades() {
             ['New requests', String((c.requested ?? 0) + c.pendingApproval)],
             ['Waiting for the fee', String(c.pendingPayment)],
             ['Approved', String(c.approved)],
-            ['Collected (approved)', `${inr(c.collected)}${c.points ? ` + ${c.points.toLocaleString('en-IN')} pts` : ''}`],
+            ['Collected', `${inr(c.collected)}${c.points ? ` + ${c.points.toLocaleString('en-IN')} pts` : ''}${c.toCollect ? ` · ${inr(c.toCollect)} to collect` : ''}`],
           ].map(([label, value]) => (
             <div key={label} className="rounded-xl border border-card-border-alt bg-white p-4">
               <p className="text-[12px] text-muted">{label}</p>
@@ -178,6 +178,7 @@ export function Upgrades() {
                       <span className="block text-[11px] text-muted">
                         {r.payMethod === 'online' ? (r.paymentId ? `Online · ${r.paymentId}` : 'Online') : r.offlineReference ? `Offline · ${r.offlineReference}` : 'Offline'}
                       </span>
+                      {r.status === 'approved' && !r.paidAt && r.amount > 0 && <span className="mt-0.5 block text-[11px] font-semibold text-[#b45309]">Payment skipped · to collect</span>}
                       {r.refundedAmount > 0 && <span className="block text-[11px] text-red-600">Refund {inr(r.refundedAmount)} · {r.refundStatus === 'manual' ? 'to return by hand' : r.refundStatus}</span>}
                       </>
                       )}
@@ -196,7 +197,7 @@ export function Upgrades() {
                             <Check size={13} /> Approve & set fee
                           </button>
                         )}
-                        {r.status === 'pending_payment' && !r.orderId && (
+                        {((r.status === 'pending_payment' && !r.orderId) || (r.status === 'approved' && !r.paidAt && r.amount > 0 && r.acceptedAt)) && (
                           <button type="button" disabled={busy !== null} onClick={() => act(r, 'record')} className="flex items-center gap-1 rounded-lg border border-header-border px-3 py-1.5 text-[12px] font-semibold text-heading hover:bg-search-bg disabled:opacity-50">
                             <Wallet size={13} /> Record payment
                           </button>
