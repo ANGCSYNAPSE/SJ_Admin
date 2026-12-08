@@ -36,9 +36,9 @@ const PART_INFO: Record<Part, { label: string; tag: string; text: string; each: 
     style: 'bg-[#fdecef] text-[#9b2335]',
   },
   main: {
-    label: 'Platform reward',
-    tag: 'Master',
-    text: 'The main account’s reward for every registration anywhere in the tree (a % of the direct referral reward).',
+    label: 'Main account referral reward',
+    tag: 'Main account',
+    text: 'The main account’s referral reward for every new member who joins anywhere in the tree (a % of the direct referral reward).',
     each: 'person',
     style: 'bg-[#f3e8ff] text-[#6b21a8]',
   },

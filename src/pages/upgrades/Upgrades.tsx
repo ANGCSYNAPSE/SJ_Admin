@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUp, Check, Crown, Loader2, Plus, Wallet, X } from 'lucide-react'
 import { apiErrorMessage } from '../../api/client'
-import { DEFAULT_LEVELS, approveUpgrade, declineUpgrade, fetchLevels, fetchUpgrades, recordUpgradePayment, saveLevels, type MemberLevel, type UpgradeList, type UpgradeRow, type UpgradeStatus } from '../../api/upgrades'
+import { DEFAULT_LEVELS, acceptUpgrade, approveUpgrade, declineUpgrade, fetchLevels, fetchUpgrades, recordUpgradePayment, saveLevels, type MemberLevel, type UpgradeList, type UpgradeRow, type UpgradeStatus } from '../../api/upgrades'
 import { formatDateTime } from '../../lib/format'
 import { Loader } from '../../components/ui/Loader'
 import { useToast } from '../../components/ui/Toast'
@@ -11,28 +11,31 @@ const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`
 const input = 'w-full rounded-lg border border-card-border bg-white px-3 py-2 text-sm text-heading focus:border-orange focus:outline-none'
 
 const STATUS: Record<UpgradeStatus, { label: string; style: string }> = {
+  requested: { label: 'New request', style: 'bg-[#e8f0ff] text-[#1d4ed8]' },
   pending_approval: { label: 'Paid · waiting for approval', style: 'bg-[#fff1d8] text-[#b45309]' },
-  pending_payment: { label: 'Waiting for the fee', style: 'bg-[#fff9e6] text-[#8a6100]' },
+  pending_payment: { label: 'Approved · waiting for the fee', style: 'bg-[#fff9e6] text-[#8a6100]' },
   approved: { label: 'Approved', style: 'bg-[#e8f7ee] text-[#1e7b3a]' },
   rejected: { label: 'Declined', style: 'bg-red-50 text-red-700' },
   cancelled: { label: 'Cancelled', style: 'bg-[#eef0f3] text-[#4b5563]' },
 }
 const TABS: [UpgradeStatus | 'all', string][] = [
-  ['pending_approval', 'Waiting for approval'],
+  ['requested', 'New requests'],
   ['pending_payment', 'Waiting for the fee'],
+  ['pending_approval', 'Paid · to approve'],
   ['approved', 'Approved'],
   ['rejected', 'Declined'],
   ['all', 'All'],
 ]
 
 /**
- * Member upgrades: members ask for a member level (National … Village), pay its fee (points may pay part of it), and the
- * team approves or declines here. Approving changes their level; declining gives the money and the points back. The levels
- * and their prices are set at the bottom.
+ * Member upgrades: members ask to serve at a place (National … Village, which gives the member level) as a designation
+ * (President … Member). The team approves a request here and sets its fee; the member then pays it (points may pay part of
+ * it) and the upgrade is done. Declining gives back anything paid. The levels and their suggested prices are set at the bottom.
  */
 export function Upgrades() {
   const toast = useToast()
-  const [tab, setTab] = useState<UpgradeStatus | 'all'>('pending_approval')
+  const [tab, setTab] = useState<UpgradeStatus | 'all'>('requested')
+  const [accepting, setAccepting] = useState<UpgradeRow | null>(null)
   const [data, setData] = useState<UpgradeList | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -47,6 +50,21 @@ export function Upgrades() {
       live = false
     }
   }, [tab, attempt])
+
+  async function run(id: string, work: () => Promise<string | undefined>) {
+    setBusy(id)
+    try {
+      toast.success((await work()) ?? 'Done.')
+      setAttempt((a) => a + 1)
+      window.dispatchEvent(new Event('admin:pending-changed'))
+      return true
+    } catch (err) {
+      toast.error(apiErrorMessage(err, 'Could not do that.'))
+      return false
+    } finally {
+      setBusy(null)
+    }
+  }
 
   async function act(row: UpgradeRow, kind: 'approve' | 'decline' | 'record') {
     let work: () => Promise<string | undefined>
@@ -63,16 +81,7 @@ export function Upgrades() {
       if (!ref || ref.trim().length < 2) return
       work = () => recordUpgradePayment(row.id, ref.trim())
     }
-    setBusy(row.id)
-    try {
-      toast.success((await work()) ?? 'Done.')
-      setAttempt((a) => a + 1)
-      window.dispatchEvent(new Event('admin:pending-changed'))
-    } catch (err) {
-      toast.error(apiErrorMessage(err, 'Could not do that.'))
-    } finally {
-      setBusy(null)
-    }
+    await run(row.id, work)
   }
 
   const c = data?.counts
@@ -83,15 +92,16 @@ export function Upgrades() {
           <Crown size={22} className="text-orange" /> Member upgrades
         </h1>
         <p className="text-[13px] text-body">
-          Everyone joins as a member. Members can ask to be a National, State, District … Village member and pay its fee (points can pay part
-          of it). Their level changes only when you approve. Declining refunds the money and gives the points back.
+          Everyone joins as a member. Members ask to serve at a place (National, State, District … Village) as President, Vice President,
+          General Secretary, Secretary, Trustee or Member. Approve a new request and set its fee: they then pay it (points can pay part of
+          it) and the upgrade is done. Declining gives back anything paid.
         </p>
       </div>
 
       {c && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[
-            ['Waiting for approval', String(c.pendingApproval)],
+            ['New requests', String((c.requested ?? 0) + c.pendingApproval)],
             ['Waiting for the fee', String(c.pendingPayment)],
             ['Approved', String(c.approved)],
             ['Collected (approved)', `${inr(c.collected)}${c.points ? ` + ${c.points.toLocaleString('en-IN')} pts` : ''}`],
@@ -114,6 +124,7 @@ export function Upgrades() {
               className={`border-b-2 px-3 pb-2.5 text-[13px] font-semibold ${tab === value ? 'border-orange text-orange' : 'border-transparent text-muted hover:text-heading'}`}
             >
               {label}
+              {value === 'requested' && c?.requested ? <span className="ml-1.5 rounded-full bg-orange px-1.5 text-[10px] text-white">{c.requested}</span> : null}
               {value === 'pending_approval' && c?.pendingApproval ? <span className="ml-1.5 rounded-full bg-orange px-1.5 text-[10px] text-white">{c.pendingApproval}</span> : null}
             </button>
           ))}
@@ -129,7 +140,7 @@ export function Upgrades() {
             <table className="w-full min-w-[860px] text-left text-[13px]">
               <thead className="text-[11px] uppercase text-[#666]">
                 <tr>
-                  {['Member', 'Level asked for', 'Paid', 'Status', ''].map((h) => (
+                  {['Member', 'Asked for', 'Fee', 'Status', ''].map((h) => (
                     <th key={h} className="px-4 py-2.5 font-semibold">
                       {h}
                     </th>
@@ -147,12 +158,20 @@ export function Upgrades() {
                       <span className="block text-[11px] text-muted">Asked {formatDateTime(r.createdAt)}</span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="font-semibold text-heading">{r.levelName}</span>
+                      {r.designation && <span className="mb-0.5 inline-block rounded bg-maroon/10 px-1.5 py-0.5 text-[11px] font-bold text-maroon">{r.designation}</span>}
+                      <span className="block font-semibold text-heading">{r.levelName}</span>
                       {r.area && <span className="block text-[12px] text-body">{r.area}</span>}
                       {r.fromLevel && <span className="block text-[11px] text-muted">Now: {r.fromLevel}</span>}
                       {r.note && <span className="mt-1 block max-w-[260px] text-[11px] italic text-muted">“{r.note}”</span>}
                     </td>
                     <td className="px-4 py-3">
+                      {r.status === 'requested' ? (
+                        <>
+                          <span className="text-[12px] text-muted">Not set yet</span>
+                          <span className="block text-[11px] text-muted">Suggested {inr(r.suggested)}</span>
+                        </>
+                      ) : (
+                      <>
                       <span className="font-bold text-heading">{inr(r.payable)}</span>
                       {r.points > 0 && <span className="block text-[11px] text-muted">+ {r.points} points (−{inr(r.discount)})</span>}
                       {r.credit > 0 && <span className="block text-[11px] text-muted">{inr(r.price)} less {inr(r.credit)} for their level</span>}
@@ -160,6 +179,8 @@ export function Upgrades() {
                         {r.payMethod === 'online' ? (r.paymentId ? `Online · ${r.paymentId}` : 'Online') : r.offlineReference ? `Offline · ${r.offlineReference}` : 'Offline'}
                       </span>
                       {r.refundedAmount > 0 && <span className="block text-[11px] text-red-600">Refund {inr(r.refundedAmount)} · {r.refundStatus === 'manual' ? 'to return by hand' : r.refundStatus}</span>}
+                      </>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <span className={`whitespace-nowrap rounded px-2 py-0.5 text-[11px] font-bold ${STATUS[r.status].style}`}>{STATUS[r.status].label}</span>
@@ -170,7 +191,12 @@ export function Upgrades() {
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap justify-end gap-2">
                         {busy === r.id && <Loader2 size={16} className="animate-spin text-muted" />}
-                        {r.status === 'pending_payment' && r.payMethod === 'offline' && (
+                        {r.status === 'requested' && (
+                          <button type="button" disabled={busy !== null} onClick={() => setAccepting(r)} className="flex items-center gap-1 rounded-lg bg-success px-3 py-1.5 text-[12px] font-semibold text-white hover:opacity-90 disabled:opacity-50">
+                            <Check size={13} /> Approve & set fee
+                          </button>
+                        )}
+                        {r.status === 'pending_payment' && !r.orderId && (
                           <button type="button" disabled={busy !== null} onClick={() => act(r, 'record')} className="flex items-center gap-1 rounded-lg border border-header-border px-3 py-1.5 text-[12px] font-semibold text-heading hover:bg-search-bg disabled:opacity-50">
                             <Wallet size={13} /> Record payment
                           </button>
@@ -180,7 +206,7 @@ export function Upgrades() {
                             <Check size={13} /> Approve
                           </button>
                         )}
-                        {(r.status === 'pending_approval' || r.status === 'pending_payment') && (
+                        {(r.status === 'requested' || r.status === 'pending_approval' || r.status === 'pending_payment') && (
                           <button type="button" disabled={busy !== null} onClick={() => act(r, 'decline')} className="flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-[12px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">
                             <X size={13} /> Decline
                           </button>
@@ -196,6 +222,70 @@ export function Upgrades() {
       </section>
 
       <LevelEditor />
+
+      {accepting && (
+        <AcceptDialog
+          row={accepting}
+          busy={busy === accepting.id}
+          onClose={() => setAccepting(null)}
+          onAccept={async (amount, note) => {
+            if (await run(accepting.id, () => acceptUpgrade(accepting.id, amount, note))) setAccepting(null)
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+/** Approving a new request: the team sets the fee the member will pay (the level's price is suggested). */
+function AcceptDialog({ row, busy, onClose, onAccept }: { row: UpgradeRow; busy: boolean; onClose: () => void; onAccept: (amount: number, note?: string) => void }) {
+  const [amount, setAmount] = useState(String(row.suggested))
+  const [note, setNote] = useState('')
+  const fee = Math.max(0, Math.floor(Number(amount) || 0))
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label="Approve and set the fee" onClick={(e) => e.stopPropagation()} className="w-full max-w-[440px] rounded-2xl bg-white p-6 shadow-2xl">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-bold text-maroon">Approve and set the fee</h2>
+            <p className="mt-0.5 text-[13px] text-body">
+              <b className="text-heading">{row.user.name}</b> asked to serve as{' '}
+              <b className="text-heading">
+                {row.designation ? `${row.designation}, ` : ''}
+                {row.levelName}
+              </b>
+              {row.area ? ` · ${row.area}` : ''}
+            </p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="text-muted hover:text-heading">
+            <X size={18} />
+          </button>
+        </div>
+        <label className="mt-4 flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
+          Fee they will pay (₹)
+          <input type="number" min={0} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} className={input} autoFocus />
+          <span className="text-[11px] font-normal text-muted">
+            Suggested {inr(row.suggested)}
+            {row.credit > 0 ? ` (${inr(row.price)} less ${inr(row.credit)} paid for their current level)` : ' (the level’s price)'}. Enter 0 to approve with no fee.
+          </span>
+        </label>
+        <label className="mt-3 flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
+          A note for them <span className="text-[11px] font-normal text-muted">(optional, shown to the member)</span>
+          <textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, 1000))} rows={2} className={`${input} resize-none`} />
+        </label>
+        <p className="mt-3 rounded-lg bg-[#fff9e6] px-3 py-2 text-[12px] text-[#8a6100]">
+          {fee > 0 ? `They are told to pay ${inr(fee)}. Their level changes once it is paid.` : 'No fee: their level changes now and they are told.'}
+        </p>
+        <div className="mt-4 flex justify-end gap-2">
+          <button type="button" onClick={onClose} className="rounded-lg border border-header-border px-4 py-2 text-sm font-semibold text-heading hover:bg-search-bg">
+            Cancel
+          </button>
+          <button type="button" disabled={busy || amount.trim() === ''} onClick={() => onAccept(fee, note.trim() || undefined)} className="flex items-center gap-2 rounded-lg bg-success px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60">
+            {busy && <Loader2 size={14} className="animate-spin" />}
+            {fee > 0 ? `Approve · ask for ${inr(fee)}` : 'Approve with no fee'}
+          </button>
+        </div>
+      </div>
     </div>
   )
 }
@@ -247,8 +337,8 @@ function LevelEditor() {
       <div>
         <h2 className="font-display text-lg font-bold text-maroon">Member levels and prices</h2>
         <p className="text-[13px] text-body">
-          Biggest first. A member can move only to a bigger level than the one they hold, and what they paid for their level counts towards
-          the new one. New requests use these prices; requests already made keep theirs. Points can pay part of the fee (see Referrals →
+          Biggest first. These prices are suggested when you approve a request (you set the actual fee then); what a member paid for
+          their current level is taken off when they ask for a bigger one. Points can pay part of the fee (see Referrals →
           Rewards & redemption → “Member upgrade”).
         </p>
       </div>

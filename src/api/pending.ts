@@ -12,7 +12,7 @@ export interface PendingCounts {
   verification: number
   contactInquiries: number
   gallery: number
-  /** Paid member upgrades waiting for a decision (after migration 068). */
+  /** Member upgrade requests waiting for a decision: new ones to approve with a fee, and old paid ones. */
   upgrades?: number
 }
 

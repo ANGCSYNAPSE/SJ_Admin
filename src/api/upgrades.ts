@@ -1,7 +1,7 @@
 import { api } from './client'
 import type { ApiEnvelope } from '../types/api'
 
-export type UpgradeStatus = 'pending_payment' | 'pending_approval' | 'approved' | 'rejected' | 'cancelled'
+export type UpgradeStatus = 'requested' | 'pending_payment' | 'pending_approval' | 'approved' | 'rejected' | 'cancelled'
 
 /** A member level (National biggest … Village smallest) and its price. */
 export interface MemberLevel {
@@ -28,6 +28,12 @@ export const DEFAULT_LEVELS: MemberLevel[] = [
 
 export interface UpgradeRow {
   id: string
+  /** President, Vice President, General Secretary, Secretary, Trustee or Member (older requests have none) */
+  designation: string | null
+  /** when the team approved it and set the fee (null = an old request paid before the team saw it) */
+  acceptedAt: string | null
+  /** the fee to suggest: the level's price less what their current level cost */
+  suggested: number
   level: string
   levelName: string
   fromLevel: string | null
@@ -56,7 +62,7 @@ export interface UpgradeRow {
 }
 
 export interface UpgradeList {
-  counts: { pendingApproval: number; pendingPayment: number; approved: number; rejected: number; collected: number; points: number }
+  counts: { requested: number; pendingApproval: number; pendingPayment: number; approved: number; rejected: number; collected: number; points: number }
   items: UpgradeRow[]
 }
 
@@ -71,6 +77,8 @@ export async function saveLevels(levels: MemberLevel[]) {
   return { levels: res.data.data, message: res.data.message }
 }
 
+export const acceptUpgrade = async (id: string, amount: number, note?: string) =>
+  (await api.post<ApiEnvelope<UpgradeRow>>(`/admin/upgrades/${id}/accept`, note ? { amount, note } : { amount })).data.message
 export const approveUpgrade = async (id: string, note?: string) => (await api.post<ApiEnvelope<UpgradeRow>>(`/admin/upgrades/${id}/approve`, note ? { note } : {})).data.message
 export const declineUpgrade = async (id: string, reason: string) => (await api.post<ApiEnvelope<UpgradeRow>>(`/admin/upgrades/${id}/decline`, { reason })).data.message
 export const recordUpgradePayment = async (id: string, reference: string) => (await api.post<ApiEnvelope<UpgradeRow>>(`/admin/upgrades/${id}/record-payment`, { reference })).data.message

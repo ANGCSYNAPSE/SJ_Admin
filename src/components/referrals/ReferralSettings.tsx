@@ -234,7 +234,7 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
               </select>
             </label>
             <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
-              Platform reward (% of the direct referral reward)
+              Main account referral reward (% of the direct referral reward)
               <input
                 type="number"
                 min={0}
