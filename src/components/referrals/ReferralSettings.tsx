@@ -227,6 +227,10 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
                     {a.fullName} ({a.email})
                   </option>
                 ))}
+                {/* the foundation's own member account (set by the main-account script), not one of the admins */}
+                {rules.rootUserId && !admins.some((a) => a.id === rules.rootUserId) && (
+                  <option value={rules.rootUserId}>The foundation&apos;s member account (SJ-0001)</option>
+                )}
               </select>
             </label>
             <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
