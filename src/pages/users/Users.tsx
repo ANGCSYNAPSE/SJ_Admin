@@ -8,6 +8,7 @@ import { formatDate } from '../../lib/format'
 import { formatLastActive, roleLabel, userStatus, usersToCsv, type UserStatus } from '../../lib/users'
 import { UserStatusBadge } from '../../components/users/UserStatusBadge'
 import { DeleteUserDialog } from '../../components/users/DeleteUserDialog'
+import { DeletedUsers } from '../../components/users/DeletedUsers'
 import type { AdminUser, ReferralPersonRow, UserRole } from '../../types/api'
 import { Loader } from '../../components/ui/Loader'
 import { fetchReferralOverview } from '../../api/referrals'
@@ -131,6 +132,8 @@ export function Users() {
   const [isDeleting, setIsDeleting] = useState(false)
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  // the main list, or the accounts that were deleted
+  const [view, setView] = useState<'users' | 'deleted'>('users')
   const menuRef = useRef<HTMLDivElement>(null)
   // Referral code and points by account. An extra: the list works without it (an older backend has none).
   const [referrals, setReferrals] = useState<Map<string, ReferralPersonRow>>(new Map())
@@ -298,11 +301,38 @@ export function Users() {
   if (isLoading) return <Loader label="Loading users…" />
   if (error) return <p className="text-sm text-red-600">{error}</p>
 
+  const tabs = (
+    <div className="flex w-fit gap-1 rounded-lg border border-card-border-alt bg-white p-1" role="tablist">
+      {([['users', 'Users'], ['deleted', 'Deleted users']] as const).map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          role="tab"
+          aria-selected={view === key}
+          onClick={() => setView(key)}
+          className={`rounded-md px-5 py-2 text-[13px] font-semibold ${view === key ? 'bg-maroon text-white' : 'text-body hover:bg-search-bg'}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+
+  if (view === 'deleted') {
+    return (
+      <div className="flex flex-col gap-6">
+        {tabs}
+        <DeletedUsers />
+      </div>
+    )
+  }
+
   const selectClass =
     'appearance-none rounded-md border border-card-border-alt bg-[#f7f5ee] py-2 pl-3 pr-8 text-[13px] text-heading focus:border-orange focus:outline-none'
 
   return (
     <div className="flex flex-col gap-6">
+      {tabs}
       <div className="flex gap-4">
         <StatCard label="Total Users" value={stats.total.toLocaleString('en-IN')} trend={`${stats.newThisWeek.toLocaleString('en-IN')} new this week`} icon={User} iconBg="bg-orange" />
         <StatCard

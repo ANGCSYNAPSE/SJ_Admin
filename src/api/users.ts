@@ -68,3 +68,26 @@ export async function deleteUsers(ids: string[]): Promise<{ deleted: string[]; s
   const { data } = await api.post<ApiEnvelope<{ deleted: string[]; skippedSelf: boolean }>>('/admin/users/bulk-delete', { ids })
   return data.data
 }
+
+/** An account that was deleted: kept in the deleted-users table, gone from everywhere else. */
+export interface DeletedUser {
+  id: string
+  fullName: string
+  email: string | null
+  mobile: string | null
+  role: string | null
+  memberNo: string | null
+  avatarUrl: string | null
+  location: string | null
+  joinedAt: string | null
+  deletedAt: string
+  /** the admin who deleted them (null for accounts deleted before this list existed) */
+  deletedBy: string | null
+  /** who had referred them; the people they referred now sit under this person */
+  referredBy: string | null
+}
+
+export async function fetchDeletedUsers(params: { q?: string; limit?: number; offset?: number } = {}) {
+  const res = await api.get<ApiEnvelope<{ total: number; items: DeletedUser[] }>>('/admin/users/deleted', { params })
+  return res.data.data
+}

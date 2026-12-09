@@ -24,7 +24,7 @@ export function DeleteUserDialog({ userName, count, isDeleting, onConfirm, onCan
           {count
             ? `Are you sure you want to delete these ${count} accounts (${userName})?`
             : <>Are you sure you want to delete user &quot;{userName}&quot;?</>}{' '}
-          They are signed out straight away on every device and can no longer sign in. This action cannot be undone.
+          They are signed out straight away on every device, removed from users and teams, and moved to the Deleted users tab. Their payments and points history are kept. This action cannot be undone.
         </p>
 
         <div className="flex items-center justify-end gap-3">
