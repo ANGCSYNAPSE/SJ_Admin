@@ -10,6 +10,10 @@ import {
   Globe2,
   HandHeart,
   Hotel,
+  ImageIcon,
+  Mail,
+  ShieldCheck,
+  TrendingUp,
   IndianRupee,
   Landmark,
   Megaphone,
@@ -34,6 +38,7 @@ import { fetchPlatform, type Platform } from '../../components/dashboard/Platfor
 import { formatCount } from '../../lib/format'
 import type { DashboardPayload } from '../../types/api'
 import { Loader } from '../../components/ui/Loader'
+import { usePendingCounts } from '../../components/layout/usePendingCounts'
 
 const GROUPS = ['People', 'Events', 'Directory', 'Content', 'Rewards']
 
@@ -45,6 +50,8 @@ export function Dashboard() {
   const { user } = useAuth()
   const [data, setData] = useState<DashboardPayload | null>(null)
   const [platform, setPlatform] = useState<Platform | null>(null)
+  // what is waiting in each queue, as the menu's badges show it (verification, upgrades, places to approve ...)
+  const pending = usePendingCounts()
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
@@ -77,6 +84,15 @@ export function Dashboard() {
     { label: 'Designation changes open', value: platform?.waiting.changesOpen, to: '/teams#changes', icon: Repeat },
     { label: 'Seva to verify', value: platform?.waiting.sevaToVerify, to: '/seva-activities#verify', icon: HandHeart },
     { label: 'Certificates to approve', value: platform?.waiting.certificatesToApprove, to: '/certificates#pending', icon: Award },
+    // the same queues the menu's badges count
+    { label: 'Accounts to verify', value: pending?.verification, to: '/verification', icon: ShieldCheck },
+    { label: 'Member upgrade requests', value: pending?.upgrades, to: '/upgrades', icon: TrendingUp },
+    { label: 'Volunteers to approve', value: pending?.volunteers, to: '/volunteers', icon: UserCheck },
+    { label: 'Temples to approve', value: pending?.temples, to: '/temples', icon: Landmark },
+    { label: 'Dharamshalas to approve', value: pending?.dharamshalas, to: '/dharamshalas', icon: Hotel },
+    { label: 'Organisations to approve', value: pending?.organisations, to: '/organisations', icon: Building },
+    { label: 'Gallery photos to review', value: pending?.gallery, to: '/gallery', icon: ImageIcon },
+    { label: 'Contact enquiries to answer', value: pending?.contactInquiries, to: '/contact-inquiries', icon: Mail },
   ]
   // the money line is a sum, not a count of jobs
   const toDo = waiting.filter((m) => !m.money).reduce((n, m) => n + (m.value ?? 0), 0)
