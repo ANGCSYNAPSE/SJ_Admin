@@ -310,9 +310,9 @@ export function Settings() {
                 ['Owner of the code', `${rules.levelPoints[0] ?? 0} points`],
                 [
                   'Up the chain',
-                  [...(rules.uplinePercents ?? []).map((p, i) => `L${i + 2}: ${p}%`), ...(rules.deeperPercent ? [`then ${rules.deeperPercent}%`] : [])].join(' · ') || 'None (direct only)',
+                  [...rules.levelPoints.slice(1).map((p, i) => `L${i + 2}: ${p}`), ...(rules.deeperPoints ? [`then ${rules.deeperPoints}`] : [])].join(' · ') || 'None (direct only)',
                 ],
-                ['Main account, per registration', `${rules.rootPoints ?? 0} points (${rules.masterPercent ?? 0}%)`],
+                ['Main account', 'Top of every chain: earns by level like everyone'],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-lg bg-search-bg px-3 py-2.5">
                   <dt className="text-[11px] text-muted">{label}</dt>

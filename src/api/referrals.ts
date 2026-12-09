@@ -32,10 +32,10 @@ export async function fetchReferralRules() {
 }
 
 export async function saveReferralRules(rules: ReferralRules) {
-  // the server works these two out itself
-  const { joinerPoints: _joiner, rootPoints: _root, deeperPoints: _deeper, codeOffers, levelPoints, uplinePercents, deeperPercent, ...rest } = rules
+  // the server works these out itself
+  const { joinerPoints: _joiner, uplinePercents: _ups, deeperPercent: _deeper, codeOffers, levelPoints, deeperPoints, ...rest } = rules
   // the levels above the referrer go as percentages of the direct reward; the server works out their points
-  Object.assign(rest, { levelPoints: [levelPoints[0] ?? 0], uplinePercents: uplinePercents ?? [], deeperPercent: deeperPercent ?? 0 })
+  Object.assign(rest, { levelPoints: levelPoints.length ? levelPoints : [0], deeperPoints: deeperPoints ?? 0 })
   // offers only when this server knows them (an older backend refuses the field); empty boxes are left out
   const body = codeOffers ? { ...rest, codeOffers: codeOffers.filter((n) => n > 0) } : rest
   const res = await api.put<ApiEnvelope<ReferralRules>>('/admin/referrals/rules', body)

@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Loader2, Plus, RefreshCw, X } from 'lucide-react'
 import { fetchReferralMilestones, fetchReferralRules, recalculateReferrals, saveReferralMilestones, saveReferralRules } from '../../api/referrals'
-import { fetchUsers } from '../../api/users'
 import { apiErrorMessage } from '../../api/client'
 import { useToast } from '../../components/ui/Toast'
 import { Loader } from '../../components/ui/Loader'
-import type { AdminUser, ReferralMilestone, ReferralRules } from '../../types/api'
+import type { ReferralMilestone, ReferralRules } from '../../types/api'
 
 const input = 'w-full rounded-lg border border-card-border bg-white px-3 py-2 text-sm text-heading focus:border-orange focus:outline-none'
 const num = (v: string) => Math.max(0, Math.floor(Number(v) || 0))
@@ -65,15 +64,6 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
   const [milestones, setMilestones] = useState<ReferralMilestone[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
-  // the admins who can be the main account at the top of the tree
-  const [admins, setAdmins] = useState<AdminUser[]>([])
-
-  useEffect(() => {
-    fetchUsers()
-      .then((list) => setAdmins(list.filter((u) => u.role === 'admin' && !u.isBlocked)))
-      .catch(() => undefined)
-  }, [])
-
   useEffect(() => {
     let cancelled = false
     Promise.all([fetchReferralRules(), fetchReferralMilestones()])
@@ -105,12 +95,16 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
   }
 
   const direct = rules.levelPoints[0] ?? 0
-  const masterPoints = Math.round((direct * (rules.masterPercent ?? 0)) / 100)
-  const ups = rules.uplinePercents ?? []
-  const deeper = rules.deeperPercent ?? 0
-  const pointsOf = (percent: number) => Math.round((direct * percent) / 100)
-  const pct = (v: string) => Math.min(100, Math.max(0, Number(v) || 0))
-  const setUp = (index: number, value: string) => setRules({ ...rules, uplinePercents: ups.map((p, i) => (i === index ? pct(value) : p)) })
+  const joiner = (rules.welcomePoints ?? 0) + (rules.referralBonusPoints ?? 0)
+  const ups = rules.levelPoints.slice(1)
+  const deeper = rules.deeperPoints ?? 0
+  const whole = (v: string) => Math.max(0, Math.floor(Number(v) || 0))
+  const setUps = (list: number[]) => setRules({ ...rules, levelPoints: [direct, ...list] })
+  // each level should earn the same or less than the one below it: the nearest person gets the most
+  const chain = [direct, ...ups, deeper]
+  const badAt = chain.findIndex((p, k) => k > 0 && p > chain[k - 1])
+  // what one join pays in all when the code owner has `above` people above them (the top of the chain included)
+  const costWith = (above: number) => joiner + direct + ups.slice(0, above).reduce((a, b) => a + b, 0) + Math.max(0, above - ups.length) * deeper
 
   const editMilestone = (index: number, patch: Partial<ReferralMilestone>) =>
     setMilestones(milestones.map((m, i) => (i === index ? { ...m, ...patch } : m)))
@@ -121,8 +115,8 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
         <div>
           <h2 className="font-display text-lg font-bold text-maroon">Points per referral</h2>
           <p className="text-[13px] text-body">
-            When someone joins with a code, the new person and everyone above them up the chain earn these points. Changes apply to
-            people who join from now on; points already given stay as they are.
+            When someone joins with a code, the new person, the owner of the code and everyone above them up the chain earn points.
+            Changes apply to people who join from now on; points already given stay as they are.
           </p>
         </div>
 
@@ -140,7 +134,7 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
           <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
             Direct referrer (owns the code)
             <input type="number" min={0} value={direct} onChange={(e) => setRules({ ...rules, levelPoints: [num(e.target.value), ...rules.levelPoints.slice(1)] })} className={input} />
-            <span className="text-[11px] font-normal text-muted">The levels above are a % of this.</span>
+            <span className="text-[11px] font-normal text-muted">The people above them earn the levels below.</span>
           </label>
           <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
             Ranks count
@@ -151,30 +145,22 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
           </label>
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3 rounded-lg border border-orange/30 bg-[#fffaf0] p-4">
           <div>
-            <span className="text-[13px] font-semibold text-heading">Up the chain (% of the direct referrer's {direct} points)</span>
-            <p className="text-[11px] text-muted">
-              The reward climbs from the new person up through everyone above them to the top. Level 2 is the referrer's own referrer,
-              level 3 the one above them, and so on. 0% pays nothing at that level.
+            <span className="text-[13px] font-bold text-heading">Points for the people above</span>
+            <p className="text-[12px] text-body">
+              When someone joins, the owner of the code gets the direct points above, and the people above the owner <b>in their own line</b> (not
+              other branches) get these, nearest first. The last box is for everyone further up, all the way to the top, so nobody in a long
+              chain is left out. Whole points only; each level should get the same or less than the one below it.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
             {ups.map((p, i) => (
               <div key={i} className="relative flex flex-col gap-1">
-                <span className="text-[11px] text-muted">Level {i + 2}</span>
-                <div className="relative">
-                  <input type="number" min={0} max={100} step={0.5} value={p} onChange={(e) => setUp(i, e.target.value)} className={`${input} pr-7`} />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-muted">%</span>
-                </div>
-                <span className="text-[11px] text-muted">= {pointsOf(p)} points</span>
+                <span className="text-[11px] text-muted">{i === 0 ? 'Just above the owner' : `Level ${i + 2}`}</span>
+                <input type="number" min={0} step={1} value={p} onChange={(e) => setUps(ups.map((x, k) => (k === i ? whole(e.target.value) : x)))} className={input} />
                 {i === ups.length - 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setRules({ ...rules, uplinePercents: ups.slice(0, -1) })}
-                    className="absolute right-1 top-0 text-muted hover:text-red-600"
-                    aria-label="Remove this level"
-                  >
+                  <button type="button" onClick={() => setUps(ups.slice(0, -1))} className="absolute right-1 top-0 text-muted hover:text-red-600" aria-label="Remove this level">
                     <X size={12} />
                   </button>
                 )}
@@ -183,74 +169,27 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
             {ups.length < 49 && (
               <button
                 type="button"
-                onClick={() => setRules({ ...rules, uplinePercents: [...ups, deeper] })}
+                onClick={() => setUps([...ups, Math.min(deeper > 0 ? deeper : 1, ups.at(-1) ?? direct)])}
                 className="mt-5 flex h-[38px] items-center justify-center gap-1 rounded-lg border border-dashed border-card-border text-[12px] font-semibold text-orange hover:bg-search-bg"
               >
                 <Plus size={13} /> Level {ups.length + 2}
               </button>
             )}
             <div className="flex flex-col gap-1">
-              <span className="text-[11px] text-muted">Every level above{ups.length ? ` ${ups.length + 1}` : ' 1'}</span>
-              <div className="relative">
-                <input type="number" min={0} max={100} step={0.5} value={deeper} onChange={(e) => setRules({ ...rules, deeperPercent: pct(e.target.value) })} className={`${input} pr-7`} />
-                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-muted">%</span>
-              </div>
-              <span className="text-[11px] text-muted">= {pointsOf(deeper)} points each</span>
+              <span className="text-[11px] font-semibold text-heading">{ups.length ? `Level ${ups.length + 3}` : 'Level 2'} and everyone further up, to the top</span>
+              <input type="number" min={0} step={1} value={deeper} onChange={(e) => setRules({ ...rules, deeperPoints: whole(e.target.value) })} className={input} />
             </div>
           </div>
-          <p className="rounded-lg bg-search-bg px-3 py-2 text-[12px] text-body">
-            Example: A refers B. B gets {(rules.welcomePoints ?? 0) + (rules.referralBonusPoints ?? 0)} ({rules.welcomePoints ?? 0} welcome +{' '}
-            {rules.referralBonusPoints ?? 0} bonus) and A gets {direct}
-            {ups.length > 0 || deeper > 0
-              ? `; the people above A get ${[...ups.map((p, i) => `${pointsOf(p)} (level ${i + 2})`), ...(deeper > 0 ? [`${pointsOf(deeper)} at every level after`] : [])].join(', ')}`
-              : '; no one above A earns'}
-            ; the main account gets {masterPoints}. Someone who joins without a code gets {rules.welcomePoints ?? 0}. 1 point = ₹1 (set under Rewards).
-          </p>
-        </div>
-
-        <div className="flex flex-col gap-3 rounded-lg border border-orange/30 bg-[#fffaf0] p-4">
-          <div>
-            <span className="text-[13px] font-bold text-heading">Main account (top of the tree)</span>
-            <p className="text-[12px] text-body">
-              Every person is somewhere below this account. People who joined without a referral code, and people an admin adds, sit
-              directly under it. It earns a platform reward for every registration anywhere in the tree, at any depth (a % of the
-              direct referral reward). When someone joins with its own code it earns only this reward, not the referral reward.
+          {badAt > 0 && (
+            <p className="text-[12px] font-semibold text-red-600">
+              {badAt === chain.length - 1 ? 'Everyone further up' : badAt === 1 ? 'The person just above the owner' : `Level ${badAt + 1}`} gets more than the level below. Each level should get the same or less.
             </p>
-          </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
-              Main account
-              <select value={rules.rootUserId ?? ''} onChange={(e) => setRules({ ...rules, rootUserId: e.target.value || null })} className={input}>
-                <option value="">The first full admin (automatic)</option>
-                {admins.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.fullName} ({a.email})
-                  </option>
-                ))}
-                {/* the foundation's own member account (set by the main-account script), not one of the admins */}
-                {rules.rootUserId && !admins.some((a) => a.id === rules.rootUserId) && (
-                  <option value={rules.rootUserId}>The foundation&apos;s member account (SJ-0001)</option>
-                )}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
-              Main account referral reward (% of the direct referral reward)
-              <input
-                type="number"
-                min={0}
-                max={100}
-                step={0.5}
-                value={rules.masterPercent ?? 0}
-                onChange={(e) => setRules({ ...rules, masterPercent: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
-                className={input}
-              />
-              <span className="text-[11px] font-normal text-muted">
-                = {masterPoints} points for every registration ({rules.masterPercent ?? 0}% of {rules.levelPoints[0] ?? 0})
-              </span>
-            </label>
-          </div>
+          )}
+          <ChainExample joiner={joiner} direct={direct} ups={ups} deeper={deeper} cost={costWith} />
           <p className="text-[11px] text-muted">
-            Use “Credit earlier referrals” after changing this to pay the main account for people who joined before.
+            Set the last box to 0 to stop paying beyond the levels you listed. Someone who joins without a code gets {rules.welcomePoints ?? 0} and sits directly under the
+            main account, which earns the owner&apos;s {direct} for them. 1 point = ₹1 (set under Rewards). Use “Credit earlier referrals” after changing this to pay the
+            people above for earlier joins.
           </p>
         </div>
 
@@ -295,8 +234,9 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
             <p className="max-w-[720px] text-[13px] text-body">
               Seven metals, Bronze to Arc, each in three steps: 3 first, then 2, then 1. A person moves up by themselves as soon as enough
               people are under them (as “Ranks count” above says), sees a celebration on the site, and their card takes on the metal’s
-              colour and medal. A rank once reached is kept. Points are added to their wallet when they reach it. Saving checks everyone against
-              the new numbers.
+              colour and medal. A rank once reached is kept. Put points on a rank to reward people for growing their team: they are added
+              to the wallet when someone reaches it, and people who already reached it get them when you save. Each person is paid
+              once per rank. 0 points = only the rank, no reward.
             </p>
           </div>
           <button
@@ -417,13 +357,21 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
           <button
             type="button"
             disabled={busy !== null}
-            onClick={() =>
-              run('milestones', async () => {
+            onClick={() => {
+              const paying = milestones.filter((m) => m.isActive && m.points > 0 && (m.achieved ?? 0) > 0)
+              if (
+                paying.length > 0 &&
+                !window.confirm(
+                  `People who already reached these ranks and were not paid for them yet will get the points now: ${paying.map((m) => `${m.name} (${m.points} points × up to ${m.achieved})`).join(', ')}. Continue?`,
+                )
+              )
+                return
+              void run('milestones', async () => {
                 const saved = await saveReferralMilestones(milestones)
                 setMilestones(saved.milestones)
                 return saved.message
               })
-            }
+            }}
             className="flex items-center gap-2 rounded-lg bg-orange px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
           >
             {busy === 'milestones' && <Loader2 size={14} className="animate-spin" />}
@@ -437,12 +385,11 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
 
 /**
  * Offer codes: numbers a member may end their referral code with. ROHIT300 gives whoever joins 300 points (in place of the
- * usual referral bonus), and the main account its % of those 300. A code may end in a number only if it is one of these.
+ * usual referral bonus). A code may end in a number only if it is one of these.
  */
 function OfferCodes({ rules, onChange }: { rules: ReferralRules; onChange: (r: ReferralRules) => void }) {
   const offers = rules.codeOffers ?? []
   const set = (list: number[]) => onChange({ ...rules, codeOffers: list })
-  const pct = rules.masterPercent ?? 0
   const dupes = new Set(offers).size !== offers.length
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-[#d9c2f0] bg-[#faf5ff] p-4">
@@ -451,7 +398,7 @@ function OfferCodes({ rules, onChange }: { rules: ReferralRules; onChange: (r: R
         <p className="text-[12px] text-body">
           Members may end their referral code with one of these numbers, e.g. ROHIT{offers[0] ?? 300} or SH{offers[0] ?? 100}. Whoever joins
           with such a code gets that many points as their referral bonus (in place of the usual {rules.referralBonusPoints ?? 0}), on top of the
-          welcome bonus, and the main account gets its {pct}% of them. When members change their code they see ready-made suggestions from
+          welcome bonus. When members change their code they see ready-made suggestions from
           their name. A code can end in a number only when it is one of these; if you stop an offer, codes ending in it give the usual
           bonus again. The person who owns the code still gets their usual {rules.levelPoints[0] ?? 0}.
         </p>
@@ -490,13 +437,51 @@ function OfferCodes({ rules, onChange }: { rules: ReferralRules; onChange: (r: R
             .map((n) => (
               <li key={n}>
                 <b className="font-mono text-heading">ROHIT{n}</b>: the new person gets {(rules.welcomePoints ?? 0) + n} ({rules.welcomePoints ?? 0} welcome + {n}
-                {' '}offer), Rohit gets {rules.levelPoints[0] ?? 0}, the main account gets {Math.round((n * pct) / 100)} ({pct}% of {n}).
+                {' '}offer), Rohit gets {rules.levelPoints[0] ?? 0}, and everyone above Rohit up to the main account earns by their level.
               </li>
             ))}
         </ul>
       ) : (
         <p className="text-[12px] text-muted">No offers: codes cannot end in a number, and every code gives the usual bonus.</p>
       )}
+    </div>
+  )
+}
+
+/** The points as the people see them. */
+const showPoints = (n: number) => n.toLocaleString('en-IN')
+
+/**
+ * The chain as a worked example under the rules on screen: a new member joins with the code of someone with a line of people
+ * above them up to the main account, and what one join costs in chains of different length.
+ */
+function ChainExample({ joiner, direct, ups, deeper, cost }: { joiner: number; direct: number; ups: number[]; deeper: number; cost: (above: number) => number }) {
+  const above = Math.max(6, ups.length + 2)
+  const rows = [
+    { who: 'New member', role: 'joins with a code', points: joiner },
+    { who: 'Code owner', role: 'direct referrer', points: direct },
+    ...Array.from({ length: above }, (_, i) => ({
+      who: i === above - 1 ? 'Top of the chain' : i === 0 ? 'Just above the owner' : `Level ${i + 2}`,
+      role: i === above - 1 ? 'the main account or the top person' : '',
+      points: i < ups.length ? ups[i] : deeper,
+    })),
+  ]
+  return (
+    <div className="rounded-lg border border-card-border-alt bg-white px-3 py-2.5 text-[12px]">
+      <p className="mb-2 font-semibold text-heading">Example: a new member joins, and the code owner has {above} people above them</p>
+      <div className="grid gap-1.5 sm:grid-cols-4 lg:grid-cols-5">
+        {rows.map((r, i) => (
+          <div key={i} className={`rounded-md px-2 py-1.5 ${r.points > 0 ? 'bg-[#f0faf2]' : 'bg-search-bg'}`}>
+            <div className="font-bold text-heading">{r.who}</div>
+            <div className="min-h-[14px] text-[11px] text-muted">{r.role}</div>
+            <div className={r.points > 0 ? 'font-bold text-[#1e7b3a]' : 'font-bold text-muted'}>{r.points > 0 ? `+${showPoints(r.points)}` : '0'}</div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-[11px] text-muted">
+        One join pays {showPoints(cost(5))} points in all when 5 people are above the owner, {showPoints(cost(20))} for 20, {showPoints(cost(100))} for 100 and {showPoints(cost(10000))} for a
+        chain of 10,000. Only the people above in the same line are paid.
+      </p>
     </div>
   )
 }

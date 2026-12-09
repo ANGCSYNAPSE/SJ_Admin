@@ -121,13 +121,13 @@ export function Referrals() {
         <b>{data.pointsPerReferral} points</b>
         {data.ledger && rules && (rules.levelPoints.length > 1 || rules.deeperPoints > 0) && (
           <>
-            ; the people above them get {rules.levelPoints.slice(1).map((p, i) => `${p} (level ${i + 2})`).join(', ')}
-            {rules.deeperPoints ? ` and ${rules.deeperPoints} at every deeper level` : ''}
+            ; the people above them in their line get {rules.levelPoints.slice(1).map((p, i) => `${p} (level ${i + 2})`).join(', ')}
+            {rules.deeperPoints ? `${rules.levelPoints.length > 1 ? ' and ' : ''}${rules.deeperPoints} at every level further up, to the top` : ''}
           </>
         )}
-        {data.ledger && rules?.rootPoints ? `. The main account${data.mainAccount?.name ? ` (${data.mainAccount.name})` : ''} gets ${rules.rootPoints} for every registration, at any depth` : ''}
+        {data.ledger ? `. The main account${data.mainAccount?.name ? ` (${data.mainAccount.name})` : ''} is at the top of every chain and earns by the same levels (it is the owner of the code for everyone who joined without one)` : ''}
         {rules?.codeOffers?.length
-          ? `. Offer codes: a code ending in ${rules.codeOffers.join(' or ')} (e.g. ROHIT${rules.codeOffers[0]}) gives the new person that many points instead of the usual bonus, and the main account its ${rules.masterPercent}% of them`
+          ? `. Offer codes: a code ending in ${rules.codeOffers.join(' or ')} (e.g. ROHIT${rules.codeOffers[0]}) gives the new person that many points instead of the usual bonus`
           : ''}
         . If the new account is deleted, the points for it stop counting.
       </p>

@@ -368,9 +368,9 @@ export interface PointsBreakdown {
 }
 
 /**
- * The referral rules. levelPoints[0] = level 1 (whoever owns the code). The levels above earn a percentage of it:
- * uplinePercents[0] = level 2, [1] = level 3, ...; deeperPercent = every level after the list, up to the top. The server works
- * out levelPoints[1..] and deeperPoints from these.
+ * The referral rules, whole points. levelPoints[0] = what whoever owns the code earns; levelPoints[1], [2] ... what the people above
+ * them (in their own line) earn from the same join, nearest first; deeperPoints = what everyone further up, to the top, earns.
+ * Each level earns the same or less than the one below it.
  */
 export interface ReferralRules {
   /** Every new person, with or without a code. */
@@ -381,20 +381,19 @@ export interface ReferralRules {
   joinerPoints?: number
   levelPoints: number[]
   deeperPoints: number
+  /** Older saved rules had percentages here; the server turns them into points. */
   uplinePercents?: number[]
   deeperPercent?: number
   milestoneBasis: 'network' | 'direct'
   /** The main account at the top of the tree (an admin); null = the first full admin. */
   rootUserId?: string | null
-  /** The main account's platform reward for every registration: this % of the direct referral reward. */
-  masterPercent: number
+  /** No longer used: the main account earns through the chain. Older saved rules may still have it. */
+  masterPercent?: number
   /**
    * Offer numbers a member may end their code with (at most 3). Whoever joins with ROHIT300 gets 300 points as their referral
-   * bonus (instead of referralBonusPoints) and the main account gets masterPercent of the 300.
+   * bonus (instead of referralBonusPoints).
    */
   codeOffers?: number[]
-  /** Worked out by the server from masterPercent (never sent back). */
-  rootPoints?: number
 }
 
 /** One latest referral (before the ledger) … */

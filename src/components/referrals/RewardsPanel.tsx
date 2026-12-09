@@ -53,7 +53,7 @@ export function RewardsPanel() {
   const t = stats.totals
   const cards: { label: string; value: string; tip: string }[] = [
     { label: 'People with points', value: n(t.users), tip: 'Everyone who has at least one counted entry in the wallet.' },
-    { label: 'Main account referrals', value: n(t.masterPoints), tip: `Referral rewards to the main account: ${stats.rules.masterPoints} points (${stats.rules.masterPercent}% of ${stats.rules.directPoints}) for every registration, at any depth.` },
+    { label: 'Main account referrals', value: n(t.masterPoints), tip: 'Points the main account earned through the chain (it is at the top of every chain), with its older platform rewards.' },
     { label: 'Referral rewards', value: n(t.referralRewards), tip: `Points to the owners of the codes people joined with (${stats.rules.directPoints} each).` },
     { label: 'Welcome bonuses', value: n(t.welcomeBonuses), tip: `${stats.rules.welcomePoints} to every new person.` },
     { label: 'Referral bonuses', value: n(t.referralBonuses), tip: `${stats.rules.referralBonusPoints} extra to a new person who joined with a code.` },

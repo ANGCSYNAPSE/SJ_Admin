@@ -34,7 +34,7 @@ export interface RewardStats {
   /** The main account's latest entries. */
   masterHistory: (LedgerEntry & { type: string })[]
   config: RedemptionConfig
-  rules: { welcomePoints: number; referralBonusPoints: number; directPoints: number; masterPercent: number; masterPoints: number }
+  rules: { welcomePoints: number; referralBonusPoints: number; directPoints: number }
 }
 
 export async function fetchRewardStats(period: RewardPeriod) {
