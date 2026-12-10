@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUp, Check, Crown, Loader2, Plus, Wallet, X } from 'lucide-react'
 import { apiErrorMessage } from '../../api/client'
-import { DEFAULT_LEVELS, acceptUpgrade, approveUpgrade, declineUpgrade, fetchLevels, fetchUpgrades, recordUpgradePayment, saveLevels, type MemberLevel, type UpgradeList, type UpgradeRow, type UpgradeStatus } from '../../api/upgrades'
+import { DEFAULT_LEVELS, acceptUpgrade, approveUpgrade, declineUpgrade, fetchLevels, fetchUpgrades, recordUpgradePayment, saveLevels, type MemberLevel, type UpgradeApplication, type UpgradeList, type UpgradeRow, type UpgradeStatus } from '../../api/upgrades'
 import { formatDateTime } from '../../lib/format'
 import { Loader } from '../../components/ui/Loader'
 import { useToast } from '../../components/ui/Toast'
@@ -93,7 +93,7 @@ export function Upgrades() {
         </h1>
         <p className="text-[13px] text-body">
           Everyone joins as a member. Members ask to serve at a place (National, State, District … Village) as President, Vice President,
-          General Secretary, Secretary, Trustee or Member. Approve a new request and set its fee: they then pay it (points can pay part of
+          General Secretary, Secretary, Treasurer, Member or another post. Approve a new request and set its fee: they then pay it (points can pay part of
           it) and the upgrade is done. Declining gives back anything paid.
         </p>
       </div>
@@ -162,7 +162,16 @@ export function Upgrades() {
                       <span className="block font-semibold text-heading">{r.levelName}</span>
                       {r.area && <span className="block text-[12px] text-body">{r.area}</span>}
                       {r.fromLevel && <span className="block text-[11px] text-muted">Now: {r.fromLevel}</span>}
-                      {r.note && <span className="mt-1 block max-w-[260px] text-[11px] italic text-muted">“{r.note}”</span>}
+                      {r.application?.requestedDesignation && r.application.requestedDesignation !== r.designation && (
+                        <span className="block text-[11px] text-muted">Asked for: {r.application.requestedDesignation}</span>
+                      )}
+                      {r.note && <span className="mt-1 block max-w-[260px] whitespace-pre-line text-[11px] italic text-muted">“{r.note}”</span>}
+                      {r.application && (
+                        <details className="mt-1.5 max-w-[320px] text-[12px]">
+                          <summary className="cursor-pointer font-semibold text-orange">Read the application</summary>
+                          <Answers application={r.application} />
+                        </details>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       {r.status === 'requested' ? (
@@ -229,8 +238,8 @@ export function Upgrades() {
           row={accepting}
           busy={busy === accepting.id}
           onClose={() => setAccepting(null)}
-          onAccept={async (amount, note) => {
-            if (await run(accepting.id, () => acceptUpgrade(accepting.id, amount, note))) setAccepting(null)
+          onAccept={async (amount, note, designation) => {
+            if (await run(accepting.id, () => acceptUpgrade(accepting.id, amount, note, designation))) setAccepting(null)
           }}
         />
       )}
@@ -238,14 +247,39 @@ export function Upgrades() {
   )
 }
 
+/** What the member wrote on the application form. */
+function Answers({ application: a }: { application: UpgradeApplication }) {
+  const rows: [string, string | undefined][] = [
+    ['Occupation', a.occupation],
+    ['Organisation / business', a.organisation],
+    ['Earlier social work', a.experience],
+    ['About them', a.about],
+    ['Why they want to join', a.why],
+  ]
+  return (
+    <dl className="mt-1.5 flex flex-col gap-1.5 rounded-lg bg-search-bg p-2.5">
+      {rows.map(([label, value]) =>
+        value ? (
+          <div key={label}>
+            <dt className="text-[11px] font-semibold text-muted">{label}</dt>
+            <dd className="whitespace-pre-line break-words text-heading">{value}</dd>
+          </div>
+        ) : null,
+      )}
+    </dl>
+  )
+}
+
 /** Approving a new request: the team sets the fee the member will pay (the level's price is suggested). */
-function AcceptDialog({ row, busy, onClose, onAccept }: { row: UpgradeRow; busy: boolean; onClose: () => void; onAccept: (amount: number, note?: string) => void }) {
+function AcceptDialog({ row, busy, onClose, onAccept }: { row: UpgradeRow; busy: boolean; onClose: () => void; onAccept: (amount: number, note?: string, designation?: string) => void }) {
   const [amount, setAmount] = useState(String(row.suggested))
   const [note, setNote] = useState('')
+  const [post, setPost] = useState(row.designation ?? '')
+  const given = post.trim() && post.trim() !== row.designation ? post.trim() : undefined
   const fee = Math.max(0, Math.floor(Number(amount) || 0))
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Approve and set the fee" onClick={(e) => e.stopPropagation()} className="w-full max-w-[440px] rounded-2xl bg-white p-6 shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-label="Approve and set the fee" onClick={(e) => e.stopPropagation()} className="max-h-[92vh] w-full max-w-[440px] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="font-display text-lg font-bold text-maroon">Approve and set the fee</h2>
@@ -262,6 +296,14 @@ function AcceptDialog({ row, busy, onClose, onAccept }: { row: UpgradeRow; busy:
             <X size={18} />
           </button>
         </div>
+        {row.application && <Answers application={row.application} />}
+        {row.designation && (
+          <label className="mt-4 flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
+            Post to give
+            <input value={post} onChange={(e) => setPost(e.target.value.slice(0, 40))} className={input} />
+            <span className="text-[11px] font-normal text-muted">They asked for {row.designation}. Change it to give another post.</span>
+          </label>
+        )}
         <label className="mt-4 flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
           Fee they will pay (₹)
           <input type="number" min={0} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} className={input} autoFocus />
@@ -281,7 +323,7 @@ function AcceptDialog({ row, busy, onClose, onAccept }: { row: UpgradeRow; busy:
           <button type="button" onClick={onClose} className="rounded-lg border border-header-border px-4 py-2 text-sm font-semibold text-heading hover:bg-search-bg">
             Cancel
           </button>
-          <button type="button" disabled={busy || amount.trim() === ''} onClick={() => onAccept(fee, note.trim() || undefined)} className="flex items-center gap-2 rounded-lg bg-success px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60">
+          <button type="button" disabled={busy || amount.trim() === ''} onClick={() => onAccept(fee, note.trim() || undefined, given)} className="flex items-center gap-2 rounded-lg bg-success px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60">
             {busy && <Loader2 size={14} className="animate-spin" />}
             {fee > 0 ? `Approve · ask for ${inr(fee)}` : 'Approve with no fee'}
           </button>
