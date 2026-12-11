@@ -91,3 +91,26 @@ export async function fetchDeletedUsers(params: { q?: string; limit?: number; of
   const res = await api.get<ApiEnvelope<{ total: number; items: DeletedUser[] }>>('/admin/users/deleted', { params })
   return res.data.data
 }
+
+/** A post a deleted person held in a team. */
+export interface DeletedPost {
+  id: string
+  designation: string
+  place: string | null
+  /** "India / Madhya Pradesh / Bhopal" */
+  path: string | null
+  /** "State Team", "District Team"... */
+  teamName: string | null
+  /** `unconfirmed`: it was approved, but whether its fee was paid is not known */
+  status: 'approved' | 'ended' | 'unconfirmed'
+  since: string | null
+  validUntil: string | null
+  /** found in the activity log (the account was deleted before posts were saved) */
+  fromLog: boolean
+}
+
+/** The deleted people who held a post. `ready` is false until the database has its update. */
+export async function fetchDeletedDesignated(params: { q?: string; limit?: number; offset?: number } = {}) {
+  const res = await api.get<ApiEnvelope<{ ready: boolean; total: number; items: (DeletedUser & { posts: DeletedPost[] })[] }>>('/admin/users/deleted-designated', { params })
+  return res.data.data
+}

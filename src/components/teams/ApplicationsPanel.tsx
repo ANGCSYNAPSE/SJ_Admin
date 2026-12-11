@@ -172,7 +172,7 @@ export function ApplicationsPanel({
                     <p className="font-semibold text-heading">{a.designation}</p>
                     <p className="text-[11px] text-muted">{a.path}</p>
                     <p className="text-[11px] text-muted">
-                      {TEAM_LABEL[a.team]} · {a.source === 'admin' ? 'added by the team' : 'applied'} · {formatDate(a.createdAt)}
+                      {a.teamName ?? TEAM_LABEL[a.team]} · {a.source === 'admin' ? 'added by the team' : 'applied'} · {formatDate(a.createdAt)}
                     </p>
                     {a.documents.length > 0 && (
                       <p className="mt-1 flex flex-wrap gap-2 text-[11px]">

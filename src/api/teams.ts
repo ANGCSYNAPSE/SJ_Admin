@@ -86,6 +86,8 @@ export interface Appointment {
   planName: string | null
   recorded: number
   path: string
+  /** "State Team", "District Team"... where they serve (left out by an older backend) */
+  teamName?: string
 }
 
 export interface TeamRules {

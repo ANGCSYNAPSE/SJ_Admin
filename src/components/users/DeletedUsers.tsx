@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Search, UserX } from 'lucide-react'
-import { fetchDeletedUsers, type DeletedUser } from '../../api/users'
+import { fetchDeletedDesignated, fetchDeletedUsers, type DeletedPost, type DeletedUser } from '../../api/users'
 import { apiErrorMessage, resolveUploadUrl } from '../../api/client'
 import { formatDate } from '../../lib/format'
 import { roleLabel } from '../../lib/users'
@@ -9,18 +9,24 @@ import { Loader } from '../ui/Loader'
 
 const PAGE_SIZE = 25
 
-/** The "Deleted users" tab: everyone who was deleted, newest first, with who deleted them and when. View only. */
-export function DeletedUsers() {
+type Row = DeletedUser & { posts?: DeletedPost[] }
+
+/**
+ * The "Deleted users" tab: everyone who was deleted, newest first, with who deleted them and when. With `designated`, the
+ * "Deleted designated members" tab: only those who held a post in a team, with the post. View only.
+ */
+export function DeletedUsers({ designated = false }: { designated?: boolean }) {
   const [q, setQ] = useState('')
   const [page, setPage] = useState(1)
-  const [data, setData] = useState<{ total: number; items: DeletedUser[] } | null>(null)
+  const [data, setData] = useState<{ ready?: boolean; total: number; items: Row[] } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
     setError(null)
     const timer = window.setTimeout(() => {
-      fetchDeletedUsers({ q: q.trim(), limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE })
+      const fetchPage: (params: { q?: string; limit?: number; offset?: number }) => Promise<{ ready?: boolean; total: number; items: Row[] }> = designated ? fetchDeletedDesignated : fetchDeletedUsers
+      fetchPage({ q: q.trim(), limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE })
         .then((d) => !cancelled && setData(d))
         .catch((err) => !cancelled && setError(apiErrorMessage(err, 'Failed to load deleted users.')))
     }, q ? 300 : 0)
@@ -28,7 +34,7 @@ export function DeletedUsers() {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [q, page])
+  }, [q, page, designated])
 
   const pages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE))
 
@@ -36,7 +42,9 @@ export function DeletedUsers() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[13px] text-muted">
-          {'Deleted accounts are kept here. They are gone from users, teams and the site; their payments and points history stay.'}
+          {designated
+            ? 'Deleted people who held a post in a team (President, Secretary and so on), with the post they held.'
+            : 'Deleted accounts are kept here. They are gone from users, teams and the site; their payments and points history stay.'}
         </p>
         <label className="flex w-full max-w-xs items-center gap-2 rounded-md border border-card-border-alt bg-[#f7f5ee] px-3 py-2">
           <Search size={14} className="text-muted" />
@@ -46,7 +54,7 @@ export function DeletedUsers() {
               setQ(e.target.value.slice(0, 80))
               setPage(1)
             }}
-            placeholder="Search name, email, mobile"
+            placeholder={designated ? 'Search name, mobile, post, place' : 'Search name, email, mobile'}
             className="w-full bg-transparent text-[13px] focus:outline-none"
           />
         </label>
@@ -55,14 +63,18 @@ export function DeletedUsers() {
       {error && <p className="text-sm text-red-600">{error}</p>}
       {!data && !error && <Loader label="Loading deleted users…" />}
 
-      {data && (
+      {data?.ready === false && (
+        <p className="rounded-lg bg-[#fff8e6] px-4 py-3 text-sm text-[#8a6100]">{'This list needs a database update first: run `npm run migrate` on the backend.'}</p>
+      )}
+
+      {data && data.ready !== false && (
         <div className="w-full overflow-x-auto rounded-xl border border-card-border-alt bg-white">
           <table className="w-full min-w-[860px] text-left text-[13px]">
             <thead className="bg-[#faf6ee] text-[12px] font-semibold uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-6 py-3">User</th>
                 <th className="px-4 py-3">Mobile</th>
-                <th className="px-4 py-3">Role</th>
+                {designated ? <th className="px-4 py-3">Post held</th> : <th className="px-4 py-3">Role</th>}
                 <th className="px-4 py-3">Joined</th>
                 <th className="px-4 py-3">Deleted</th>
                 <th className="px-4 py-3">Deleted by</th>
@@ -74,7 +86,7 @@ export function DeletedUsers() {
                 <tr>
                   <td colSpan={7} className="px-6 py-12 text-center text-muted">
                     <UserX size={22} className="mx-auto mb-2 text-[#c9b9a0]" />
-                    {q ? 'No deleted user matches this search.' : 'No one has been deleted.'}
+                    {q ? 'No deleted user matches this search.' : designated ? 'No one who held a post has been deleted.' : 'No one has been deleted.'}
                   </td>
                 </tr>
               ) : (
@@ -90,7 +102,13 @@ export function DeletedUsers() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-heading">{u.mobile ?? '—'}</td>
-                    <td className="px-4 py-3 text-heading">{(u.role && roleLabel[u.role as UserRole]) ?? u.role ?? '—'}</td>
+                    {u.posts ? (
+                      <td className="px-4 py-3">
+                        <Posts posts={u.posts} />
+                      </td>
+                    ) : (
+                      <td className="px-4 py-3 text-heading">{(u.role && roleLabel[u.role as UserRole]) ?? u.role ?? '—'}</td>
+                    )}
                     <td className="px-4 py-3 text-heading">{u.joinedAt ? formatDate(u.joinedAt) : '—'}</td>
                     <td className="px-4 py-3">
                       <span className="rounded-full bg-[#fdf2f2] px-2.5 py-1 text-[12px] font-semibold text-[#b91c1c]">{formatDate(u.deletedAt)}</span>
@@ -118,6 +136,31 @@ export function DeletedUsers() {
         </div>
       )}
     </div>
+  )
+}
+
+function Posts({ posts }: { posts: DeletedPost[] }) {
+  return (
+    <ul className="flex min-w-[220px] flex-col gap-2">
+      {posts.map((p) => {
+        const notes = [
+          p.since && `${p.status === 'ended' ? 'From' : 'Since'} ${formatDate(p.since)}`,
+          p.status === 'ended' && 'ended before the account was deleted',
+          p.status === 'unconfirmed' && 'fee payment not confirmed',
+          p.fromLog && 'from the activity log',
+        ].filter(Boolean)
+        return (
+          <li key={p.id}>
+            <p className="font-semibold text-heading">
+              {p.designation}
+              {p.place && `, ${p.place}`}
+            </p>
+            <p className="text-[12px] text-muted">{[p.teamName, p.path !== p.place && p.path].filter(Boolean).join(' · ')}</p>
+            {notes.length > 0 && <p className="text-[12px] text-muted">{notes.join(' · ')}</p>}
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

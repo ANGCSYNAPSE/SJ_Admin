@@ -160,7 +160,7 @@ export function Settings() {
   const notice = draft.announcement
   const darshan = draft.darshan
   // an older backend sends no certificate section: Royal Blue, as the website shows then
-  const design = draft.certificate?.design ?? 'sapphire'
+  const design = draft.certificate?.design ?? 'shyam'
 
   return (
     <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
@@ -289,7 +289,7 @@ export function Settings() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-heading">{d.name}</span>
-                    {d.id === 'sapphire' && <span className="block text-[11px] text-muted">Default</span>}
+                    {d.id === 'shyam' && <span className="block text-[11px] text-muted">Default</span>}
                   </span>
                   {on && <Check size={16} className="shrink-0 text-orange" />}
                 </button>
@@ -298,7 +298,7 @@ export function Settings() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <SaveButton busy={busy === 'certificate'} onClick={() => save('certificate')} />
-            {(saved.certificate?.design ?? 'sapphire') !== design && <span className="text-[12px] text-muted">Not saved yet: members still see {CERTIFICATE_DESIGNS.find((d) => d.id === (saved.certificate?.design ?? 'sapphire'))?.name}.</span>}
+            {(saved.certificate?.design ?? 'shyam') !== design && <span className="text-[12px] text-muted">Not saved yet: members still see {CERTIFICATE_DESIGNS.find((d) => d.id === (saved.certificate?.design ?? 'shyam'))?.name}.</span>}
           </div>
         </Card>
 

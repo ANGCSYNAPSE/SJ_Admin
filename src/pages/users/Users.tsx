@@ -132,8 +132,8 @@ export function Users() {
   const [isDeleting, setIsDeleting] = useState(false)
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
-  // the main list, or the accounts that were deleted
-  const [view, setView] = useState<'users' | 'deleted'>('users')
+  // the main list, the accounts that were deleted, or those of them who held a post in a team
+  const [view, setView] = useState<'users' | 'deleted' | 'designated'>('users')
   const menuRef = useRef<HTMLDivElement>(null)
   // Referral code and points by account. An extra: the list works without it (an older backend has none).
   const [referrals, setReferrals] = useState<Map<string, ReferralPersonRow>>(new Map())
@@ -303,7 +303,7 @@ export function Users() {
 
   const tabs = (
     <div className="flex w-fit gap-1 rounded-lg border border-card-border-alt bg-white p-1" role="tablist">
-      {([['users', 'Users'], ['deleted', 'Deleted users']] as const).map(([key, label]) => (
+      {([['users', 'Users'], ['deleted', 'Deleted users'], ['designated', 'Deleted designated members']] as const).map(([key, label]) => (
         <button
           key={key}
           type="button"
@@ -318,11 +318,11 @@ export function Users() {
     </div>
   )
 
-  if (view === 'deleted') {
+  if (view !== 'users') {
     return (
       <div className="flex flex-col gap-6">
         {tabs}
-        <DeletedUsers />
+        <DeletedUsers key={view} designated={view === 'designated'} />
       </div>
     )
   }
