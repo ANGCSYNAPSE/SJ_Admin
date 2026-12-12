@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { fetchPendingCounts, type PendingCounts } from '../../api/pending'
+import { fetchPlatform } from '../dashboard/PlatformOverview'
 
 /** Fires this on `window` after an approval or a rejection, so the badges on the menu update at once. */
 export const PENDING_CHANGED = 'admin:pending-changed' // the same name is used in api/client.ts
@@ -17,8 +18,18 @@ export function usePendingCounts(): PendingCounts | null {
   const { pathname } = useLocation()
 
   const load = useCallback(() => {
-    fetchPendingCounts()
-      .then(setCounts)
+    // the sections' own counts, with what the platform numbers say waits in teams, events, seva and certificates
+    Promise.all([fetchPendingCounts(), fetchPlatform().catch(() => null)])
+      .then(([pending, platform]) =>
+        setCounts({
+          ...pending,
+          teams: platform?.waiting.teamApprovals ?? 0,
+          changes: platform?.waiting.changesOpen ?? 0,
+          events: platform?.events?.registrationsWaiting ?? 0,
+          seva: platform?.waiting.sevaToVerify ?? 0,
+          certificates: platform?.waiting.certificatesToApprove ?? 0,
+        }),
+      )
       .catch(() => {
         /* keep what is on screen */
       })

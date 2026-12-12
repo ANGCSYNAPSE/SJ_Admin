@@ -70,6 +70,7 @@ function Avatar({ name, url }: { name: string; url?: string | null }) {
 }
 const DAY_MS = 86_400_000
 
+/** One number in the slim strip above the list: a small icon, the number, what it is, and a short note. */
 function StatCard({
   label,
   value,
@@ -86,19 +87,19 @@ function StatCard({
   iconBg: string
 }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-4 rounded-xl border border-card-border-alt bg-white p-6">
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-[#666]">{label}</p>
-        <div className={`flex size-10 shrink-0 items-center justify-center rounded-full ${iconBg}`}>
-          <Icon size={20} className="text-white" />
-        </div>
-      </div>
-      <div className="flex flex-col gap-1">
-        <p className="text-[28px] font-bold text-[#333]">{value}</p>
-        <div className={`flex items-center gap-1 text-[13px] font-semibold ${trendTone === 'good' ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>
-          <ArrowUpRight size={14} />
+    <div className="flex min-w-0 items-center gap-3 px-4 py-3">
+      <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${iconBg}`}>
+        <Icon size={16} className="text-white" />
+      </span>
+      <div className="min-w-0">
+        <p className="flex items-baseline gap-2">
+          <span className="text-xl font-bold leading-none text-heading">{value}</span>
+          <span className="truncate text-[12px] font-medium text-body">{label}</span>
+        </p>
+        <p className={`mt-1 flex items-center gap-0.5 truncate text-[11px] font-semibold ${trendTone === 'good' ? 'text-success' : 'text-red-600'}`}>
+          <ArrowUpRight size={12} className="shrink-0" />
           {trend}
-        </div>
+        </p>
       </div>
     </div>
   )
@@ -333,24 +334,24 @@ export function Users() {
   return (
     <div className="flex flex-col gap-6">
       {tabs}
-      <div className="flex gap-4">
-        <StatCard label="Total Users" value={stats.total.toLocaleString('en-IN')} trend={`${stats.newThisWeek.toLocaleString('en-IN')} new this week`} icon={User} iconBg="bg-orange" />
+      <div className="grid grid-cols-2 divide-card-border-alt rounded-xl border border-card-border-alt bg-white lg:grid-cols-4 lg:divide-x">
+        <StatCard label="users" value={stats.total.toLocaleString('en-IN')} trend={`${stats.newThisWeek.toLocaleString('en-IN')} new this week`} icon={User} iconBg="bg-orange" />
         <StatCard
-          label="Active This Month"
+          label="active this month"
           value={stats.activeThisMonth.toLocaleString('en-IN')}
           trend={`${stats.total === 0 ? '0' : ((stats.activeThisMonth / stats.total) * 100).toFixed(1)}% engagement rate`}
           icon={MessageSquare}
           iconBg="bg-maroon"
         />
         <StatCard
-          label="New Sign-ups (This Week)"
+          label="new this week"
           value={stats.newThisWeek.toLocaleString('en-IN')}
           trend={`${stats.pct(stats.newThisWeek)} of total directory`}
           icon={Home}
           iconBg="bg-orange"
         />
         <StatCard
-          label="Suspended Accounts"
+          label="suspended"
           value={stats.suspended.toLocaleString('en-IN')}
           trend={`${stats.pct(stats.suspended)} of total directory`}
           trendTone="bad"

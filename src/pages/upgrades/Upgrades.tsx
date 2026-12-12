@@ -32,7 +32,7 @@ const TABS: [UpgradeStatus | 'all', string][] = [
  * (President … Member). The team approves a request here and sets its fee; the member then pays it (points may pay part of
  * it) and the upgrade is done. Declining gives back anything paid. The levels and their suggested prices are set at the bottom.
  */
-export function Upgrades() {
+export function Upgrades({ embedded = false }: { /** shown inside Teams → Members & applications, without its own heading */ embedded?: boolean } = {}) {
   const toast = useToast()
   const [tab, setTab] = useState<UpgradeStatus | 'all'>('requested')
   const [accepting, setAccepting] = useState<UpgradeRow | null>(null)
@@ -87,7 +87,7 @@ export function Upgrades() {
   const c = data?.counts
   return (
     <div className="flex flex-col gap-6">
-      <div>
+      {!embedded && <div>
         <h1 className="flex items-center gap-2 font-display text-2xl font-bold text-maroon">
           <Crown size={22} className="text-orange" /> Membership upgrades
         </h1>
@@ -96,7 +96,7 @@ export function Upgrades() {
           General Secretary, Secretary, Treasurer, Member or another post. Approve a new request and set its fee: they then pay it (points can pay part of
           it) and the upgrade is done. Declining gives back anything paid.
         </p>
-      </div>
+      </div>}
 
       {c && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -231,7 +231,13 @@ export function Upgrades() {
         )}
       </section>
 
-      <LevelEditor />
+      <p className="text-[12.5px] text-muted">
+        The levels and their prices are set in{' '}
+        <Link to="/teams#membership" className="font-semibold text-orange hover:underline">
+          Teams → Membership &amp; rules
+        </Link>
+        .
+      </p>
 
       {accepting && (
         <AcceptDialog
@@ -334,7 +340,7 @@ function AcceptDialog({ row, busy, onClose, onAccept }: { row: UpgradeRow; busy:
 }
 
 /** The member levels, biggest first, with their prices. The admin may rename, reorder, add, switch off and reprice them. */
-function LevelEditor() {
+export function LevelEditor() {
   const toast = useToast()
   const [levels, setLevels] = useState<MemberLevel[] | null>(null)
   const [busy, setBusy] = useState(false)

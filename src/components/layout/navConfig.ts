@@ -48,7 +48,7 @@ export const navGroups: NavGroup[] = [
     hint: 'Users · Teams · Volunteers · Artists',
     items: [
       { label: 'Users', path: '/users', needs: ['users.manage'] },
-      { label: 'Teams & Membership', path: '/teams', needs: ['teams.structure', 'teams.approve', 'payments.record', 'payments.refund'] },
+      { label: 'Teams & Membership', path: '/teams', pending: 'teams', needs: ['teams.structure', 'teams.approve', 'payments.record', 'payments.refund'] },
       { label: 'Volunteers', path: '/volunteers', pending: 'volunteers', needs: ['registrations.review'] },
       { label: 'Artists', path: '/artists', pending: 'artists', needs: ['registrations.review'] },
       { label: 'Admin Roles', path: '/roles' },
@@ -59,8 +59,8 @@ export const navGroups: NavGroup[] = [
     icon: CalendarDays,
     hint: 'Events · Seva activities',
     items: [
-      { label: 'Events', path: '/events', needs: ['events.manage', 'events.registrations'] },
-      { label: 'Seva Activities', path: '/seva-activities', needs: ['seva.manage', 'seva.verify'] },
+      { label: 'Events', path: '/events', pending: 'events', needs: ['events.manage', 'events.registrations'] },
+      { label: 'Seva Activities', path: '/seva-activities', pending: 'seva', needs: ['seva.manage', 'seva.verify'] },
     ],
   },
   {
@@ -89,7 +89,7 @@ export const navGroups: NavGroup[] = [
     hint: 'Referrals · Points · Certificates',
     items: [
       { label: 'Referrals & Points', path: '/referrals', needs: ['referrals.manage'] },
-      { label: 'Certificates', path: '/certificates', needs: ['certificates.issue', 'certificates.revoke', 'certificates.design'] },
+      { label: 'Certificates', path: '/certificates', pending: 'certificates', needs: ['certificates.issue', 'certificates.revoke', 'certificates.design'] },
     ],
   },
   {

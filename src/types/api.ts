@@ -70,7 +70,16 @@ export interface DashboardStats {
 
 export interface DonationTrendPoint {
   month: string
+  /** Seva received that month (₹). */
   totalRupees: number
+  /** Missing from an older server. */
+  year?: number
+  /** Membership received that month: paid upgrades and designation fees (₹). Missing from an older server. */
+  membershipRupees?: number
+  /** Registration fees received that month (₹). Missing from an older server. */
+  registrationRupees?: number
+  /** New accounts that month. Missing from an older server. */
+  signups?: number
 }
 
 export type ActivityKind =
@@ -89,6 +98,8 @@ export interface DashboardPayload {
   stats: DashboardStats
   donationTrends: DonationTrendPoint[]
   activity: ActivityItem[]
+  /** Money received day by day (India time) by kind, last 24 months. Missing from an older server. */
+  moneyDays?: { date: string; seva: number; membership: number; registration: number }[] | null
 }
 
 export interface BlogCategory {

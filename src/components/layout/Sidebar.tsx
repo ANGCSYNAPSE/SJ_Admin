@@ -6,17 +6,11 @@ import { useAuth } from '../../context/AuthContext'
 import { canSee, navBottom, navGroups, navTop, type NavPage } from './navConfig'
 import { usePendingCounts } from './usePendingCounts'
 import type { PendingCounts } from '../../api/pending'
+import { CountBadge } from '../ui/CountBadge'
 
 const within = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`)
 
-function Badge({ count }: { count: number }) {
-  if (count <= 0) return null
-  return (
-    <span aria-label={`${count} waiting for approval`} title={`${count} waiting for approval`} className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-bold leading-none text-white shadow-sm">
-      {count > 99 ? '99+' : count}
-    </span>
-  )
-}
+const Badge = CountBadge
 
 /** A page that stands on its own: Dashboard and Settings. */
 function Single({ entry }: { entry: NavPage }) {

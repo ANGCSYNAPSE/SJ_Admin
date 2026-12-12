@@ -143,7 +143,7 @@ export function ApplicationsPanel({
           <table className="w-full min-w-[980px] text-left text-[13px]">
             <thead className="bg-[#faf6ee] text-[11px] uppercase text-[#666]">
               <tr>
-                {['Person', 'Designation & body', 'Membership', 'Fees', 'Status', ''].map((h) => (
+                {['Person', 'Designation & body', 'Fees', 'Status', ''].map((h) => (
                   <th key={h} className="px-4 py-2.5 font-semibold">
                     {h}
                   </th>
@@ -184,7 +184,6 @@ export function ApplicationsPanel({
                       </p>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-body">{a.planName ?? '—'}</td>
                   <td className="px-4 py-3 text-[12px] text-body">
                     {a.complimentary ? (
                       <span className="font-semibold text-success" title={a.complimentaryReason ?? undefined}>

@@ -13,9 +13,9 @@ const valueOf = (m: Metric) => (m.money ? `₹${(m.value ?? 0).toLocaleString('e
 
 function Card({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-card-border-alt bg-white p-6 shadow-[0_6px_18px_rgba(107,31,31,0.05)]">
+    <section className="sj-rise flex min-w-0 flex-col gap-4 rounded-[20px] border border-card-border-alt bg-white/90 p-5 shadow-[0_1px_1px_rgba(0,0,0,0.04),0_10px_30px_rgba(107,31,31,0.06)] backdrop-blur-sm sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-lg font-bold text-heading">{title}</p>
+        <p className="text-[15px] font-bold text-heading">{title}</p>
         {action}
       </div>
       {children}

@@ -32,7 +32,9 @@ import { fetchSiteSettings } from '../../api/settings'
 import { apiErrorMessage } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
 import { KpiCard } from '../../components/dashboard/KpiCard'
-import { DonationTrendChart } from '../../components/dashboard/DonationTrendChart'
+import { MoneyChart, SignupsChart, TeamsRing } from '../../components/dashboard/DashboardCharts'
+import { useMoneyDays } from '../../components/dashboard/useMoneyDays'
+import { TempleArt } from '../../components/ui/TempleArt'
 import { ActivityCard, AttentionList, PlatformTable, type Metric } from '../../components/dashboard/DashboardPanels'
 import { fetchPlatform, type Platform } from '../../components/dashboard/PlatformOverview'
 import { formatCount } from '../../lib/format'
@@ -43,8 +45,9 @@ import { usePendingCounts } from '../../components/layout/usePendingCounts'
 const GROUPS = ['People', 'Events', 'Directory', 'Content', 'Rewards']
 
 /**
- * The admin's first page, kept calm: four headline numbers, seva over time next to what is waiting for the team, and then
- * every other count in one list with filters, beside the latest activity. Each number opens the page where it is handled.
+ * The admin's first page: a welcome on the temple artwork, four headline numbers, the money received, sign-ups and team
+ * members as charts, what is waiting for the team, every other count in one list with filters, and the latest activity.
+ * Each number opens the page where it is handled.
  */
 export function Dashboard() {
   const { user } = useAuth()
@@ -69,6 +72,8 @@ export function Dashboard() {
       cancelled = true
     }
   }, [])
+
+  const moneyDays = useMoneyDays(!!data, data?.moneyDays)
 
   if (isLoading) return <Loader label="Loading dashboard…" />
   if (error || !data) return <p className="text-sm text-red-600">{error ?? 'Failed to load dashboard data.'}</p>
@@ -118,64 +123,98 @@ export function Dashboard() {
   ]
   const live = platform?.events?.live ?? 0
   const upcoming = platform?.events?.upcoming ?? stats.events.activeOrUpcoming
+  const signups = donationTrends.some((d) => d.signups !== undefined) ? donationTrends.slice(-6).map((d) => d.signups ?? 0) : undefined
+  const firstOpen = waiting.find((m) => !m.money && (m.value ?? 0) > 0)
+  const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="font-display text-[28px] font-bold text-maroon">Jai Shree Shyam, {user?.fullName?.split(' ')[0] ?? 'Admin'}</p>
-          <p className="text-[13px] text-body">
-            {toDo > 0 ? `${formatCount(toDo)} things are waiting for the team today.` : 'Everything is up to date.'}
-          </p>
+      {/* the welcome, on the temple artwork of the website's mandir banners */}
+      <section className="sj-rise relative isolate overflow-hidden rounded-[24px] bg-[radial-gradient(120%_140%_at_75%_10%,#a8501f_0%,#6b1f1f_45%,#3d1010_100%)] px-7 py-7 text-white shadow-[0_18px_44px_rgba(61,16,16,0.28)]">
+        <TempleArt variant="hero" className="absolute inset-0 -z-10" />
+        <span aria-hidden className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-orange via-[#f4c77d] to-orange" />
+        <div className="flex flex-wrap items-end justify-between gap-5">
+          <div className="max-w-[620px]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#f4c77d]">॥ जय श्री श्याम ॥ · {today}</p>
+            <p className="mt-2 font-display text-[34px] font-bold leading-tight">Jai Shree Shyam, {user?.fullName?.split(' ')[0] ?? 'Admin'}</p>
+            <p className="mt-1 text-[13.5px] text-white/80">
+              {toDo > 0 ? (
+                <>
+                  <b className="text-white">{formatCount(toDo)}</b> {toDo === 1 ? 'thing is' : 'things are'} waiting for the team today.{' '}
+                  {firstOpen && (
+                    <Link to={firstOpen.to} className="font-semibold text-[#f4c77d] underline-offset-4 hover:underline">
+                      Start with {firstOpen.label.toLowerCase()} →
+                    </Link>
+                  )}
+                </>
+              ) : (
+                'Everything is up to date. Have a blessed day.'
+              )}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <LiveAartiButton />
+            <Link to="/blog-posts/new" className="rounded-full border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white backdrop-blur transition-colors hover:bg-white/20">
+              Add Blog Post
+            </Link>
+            <Link to="/events/new" className="rounded-full bg-orange px-4 py-2.5 text-xs font-semibold text-white shadow-[0_8px_18px_rgba(244,119,0,0.4)] transition-transform hover:-translate-y-0.5">
+              + Create Event
+            </Link>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <LiveAartiButton />
-          <Link to="/blog-posts/new" className="rounded-full border border-header-border bg-white px-4 py-2.5 text-xs font-semibold text-heading transition-colors hover:bg-search-bg">
-            Add Blog Post
-          </Link>
-          <Link to="/events/new" className="rounded-full bg-orange px-4 py-2.5 text-xs font-semibold text-white shadow-[0_8px_18px_rgba(244,119,0,0.3)] transition-opacity hover:opacity-90">
-            + Create Event
-          </Link>
-        </div>
-      </div>
+      </section>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           label="Registered users"
-          value={formatCount(platform?.users ?? stats.users.total)}
+          value={platform?.users ?? stats.users.total}
           icon={Users}
-          tone="bg-[#fde9c8] text-orange"
+          color="#f47700"
           to="/users"
+          trend={signups}
           note={platform?.activeMemberships != null ? `${formatCount(platform.activeMemberships)} with an active membership` : undefined}
         />
         <KpiCard
-          label="Events"
-          value={formatCount(upcoming + live)}
+          label="Events on now and coming up"
+          value={upcoming + live}
           icon={CalendarDays}
-          tone="bg-[#f3e8ff] text-[#7e22ce]"
+          color="#7e3fbf"
           to="/events"
+          delay={60}
           chip={live > 0 ? { text: `${live} live now`, alert: true } : undefined}
-          note="On now and coming up"
+          note={platform?.events ? `${formatCount(platform.events.ended)} already held` : undefined}
         />
         <KpiCard
           label="Needs attention"
-          value={formatCount(toDo)}
+          value={toDo}
           icon={ClipboardCheck}
-          tone={toDo > 0 ? 'bg-[#fdecec] text-red-600' : 'bg-[#e7f5ec] text-success'}
-          to={toDo > 0 ? (waiting.find((m) => !m.money && (m.value ?? 0) > 0)?.to ?? '/') : '/'}
-          chip={toDo > 0 ? { text: 'To do', alert: true } : undefined}
+          color={toDo > 0 ? '#d63b3b' : '#2f9e6a'}
+          to={firstOpen?.to ?? '/'}
+          delay={120}
+          chip={toDo > 0 ? { text: 'To do', alert: true } : { text: 'All clear' }}
           note="Approvals, verifications and payments"
+        />
+        <KpiCard
+          label="Points given"
+          value={Math.round(platform?.referralPoints ?? 0)}
+          icon={Star}
+          color="#c9971a"
+          to="/referrals"
+          delay={180}
+          note={platform?.certificatesIssued != null ? `${formatCount(platform.certificatesIssued)} certificates issued` : 'Refer & earn and seva'}
         />
       </div>
 
       {/* two columns that stack on their own, so a long list on one side never leaves a gap on the other */}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:items-start">
         <div className="flex min-w-0 flex-col gap-6">
-          <DonationTrendChart data={donationTrends} />
+          {moneyDays ? <MoneyChart days={moneyDays} partial={!data.moneyDays} /> : <div className="h-[400px] animate-pulse rounded-[20px] bg-white/60" />}
+          <SignupsChart data={donationTrends} />
           <PlatformTable metrics={metrics} groups={GROUPS} />
         </div>
         <div className="flex min-w-0 flex-col gap-6">
           <AttentionList items={waiting} />
+          <TeamsRing teams={platform?.teams ?? null} />
           <ActivityCard site={activity} team={platform?.recent ?? []} />
         </div>
       </div>
@@ -195,7 +234,7 @@ function LiveAartiButton() {
       cancelled = true
     }
   }, [])
-  const className = 'flex items-center gap-1.5 rounded-lg border border-header-border bg-white px-4 py-2.5 text-xs font-semibold text-heading transition-colors hover:bg-search-bg'
+  const className = 'flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-xs font-semibold text-heading shadow-sm transition-transform hover:-translate-y-0.5'
   return url ? (
     <a href={url} target="_blank" rel="noreferrer" className={className} title="Opens the temple's live aarti on YouTube">
       <MonitorPlay size={14} className="text-orange" />

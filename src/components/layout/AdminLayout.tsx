@@ -2,6 +2,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { Header, type BreadcrumbItem } from './Header'
 import { Sidebar } from './Sidebar'
 import { navItems } from './navConfig'
+import { TempleArt } from '../ui/TempleArt'
 
 const titleOverrides: Record<string, string> = {
   '/': 'Devotional Ecosystem Overview',
@@ -10,7 +11,7 @@ const titleOverrides: Record<string, string> = {
   '/users': 'Registered Devotees & User Directory',
   '/advertisement': 'Advertisement Management',
   '/registrations': 'Registrations: Artists, Temples, Dharamshalas & More',
-  '/payments': 'Registration Fee: Collected, Pending & Settings',
+  '/payments': 'Payments: Registration Fee & Membership',
   '/notifications': 'Notification Centre: Message Devotees',
   '/verification': 'Account Verification: Email, Phone & Admin',
   '/volunteers': 'Volunteers: Who Offered Their Time, and for Which Seva',
@@ -77,7 +78,9 @@ export function AdminLayout() {
   const { title, breadcrumb } = headerForPath(location.pathname)
 
   return (
-    <div className="min-h-svh bg-page">
+    <div className="relative isolate min-h-svh bg-page">
+      {/* the temple artwork, faint and gently moving, behind every page */}
+      <TempleArt className="fixed inset-y-0 right-0 left-64 -z-10" />
       <Sidebar />
       <div className="flex min-h-svh min-w-0 flex-col pl-64">
         <Header title={title} breadcrumb={breadcrumb} />

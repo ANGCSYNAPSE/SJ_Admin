@@ -85,8 +85,6 @@ export function Referrals() {
         ]
       : []),
   ]
-  const rules = data.rules
-
   return (
     <div className="flex flex-col gap-6">
       <div className={`grid gap-4 sm:grid-cols-2 ${data.ledger ? 'xl:grid-cols-4' : 'xl:grid-cols-3'}`}>
@@ -115,22 +113,6 @@ export function Referrals() {
         </div>
       )}
 
-      <p className="text-[13px] text-body">
-        When someone finishes registering with a code, the new person gets <b>{rules?.joinerPoints ?? data.welcomePoints ?? 0} points</b>
-        {rules?.welcomePoints !== undefined ? ` (${rules.welcomePoints} welcome + ${rules.referralBonusPoints} bonus; ${rules.welcomePoints} without a code)` : ''} and the owner of the code gets{' '}
-        <b>{data.pointsPerReferral} points</b>
-        {data.ledger && rules && (rules.levelPoints.length > 1 || rules.deeperPoints > 0) && (
-          <>
-            ; the people above them in their line get {rules.levelPoints.slice(1).map((p, i) => `${p} (level ${i + 2})`).join(', ')}
-            {rules.deeperPoints ? `${rules.levelPoints.length > 1 ? ' and ' : ''}${rules.deeperPoints} at every level further up, to the top` : ''}
-          </>
-        )}
-        {data.ledger ? `. The main account${data.mainAccount?.name ? ` (${data.mainAccount.name})` : ''} is at the top of every chain and earns by the same levels (it is the owner of the code for everyone who joined without one)` : ''}
-        {rules?.codeOffers?.length
-          ? `. Offer codes: a code ending in ${rules.codeOffers.join(' or ')} (e.g. ROHIT${rules.codeOffers[0]}) gives the new person that many points instead of the usual bonus`
-          : ''}
-        . If the new account is deleted, the points for it stop counting.
-      </p>
       {!data.ledger && (
         <p className="rounded-lg bg-[#fff9e6] px-4 py-3 text-[13px] text-[#8a6100]">
           The network, ledger, milestones and adjustments need the database update (migration 059). Until then referrals work as before, one level.
@@ -286,8 +268,9 @@ export function Referrals() {
 }
 
 function LedgerFeed({ rows }: { rows: LedgerRecentRow[] }) {
+  // about six entries show; the rest scroll inside the card
   return (
-    <ul className="flex flex-col divide-y divide-card-border-alt">
+    <ul className="-mr-2 flex max-h-[456px] flex-col divide-y divide-card-border-alt overflow-y-auto pr-2">
       {rows.map((r) => (
         <li key={r.id} className={`py-2.5 text-sm text-body ${r.status === 'reversed' ? 'opacity-50' : ''}`}>
           <span className="flex items-baseline justify-between gap-2">

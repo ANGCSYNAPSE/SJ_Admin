@@ -14,6 +14,16 @@ export interface PendingCounts {
   gallery: number
   /** Member upgrade requests waiting for a decision: new ones to approve with a fee, and old paid ones. */
   upgrades?: number
+  /** Team applications waiting for approval (from the platform numbers). */
+  teams?: number
+  /** Event registrations waiting for a decision, for events not yet over. */
+  events?: number
+  /** Designation changes still open. */
+  changes?: number
+  /** Seva done by members and waiting to be verified. */
+  seva?: number
+  /** Certificates waiting for approval. */
+  certificates?: number
 }
 
 export async function fetchPendingCounts() {

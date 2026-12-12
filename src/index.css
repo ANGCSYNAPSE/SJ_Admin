@@ -186,3 +186,82 @@ body {
 .org-tree > ul > li::after {
   display: none;
 }
+
+/* ── Temple artwork (components/ui/TempleArt.tsx): the mandala turns, flags flutter, bells sway, specks of light drift ── */
+@keyframes sj-turn { to { transform: rotate(360deg); } }
+.sj-turn { animation: sj-turn 140s linear infinite; transform-origin: 50% 50%; }
+@keyframes sj-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.sj-sway { transform-origin: 50% 0; animation: sj-sway 3.6s ease-in-out infinite alternate; }
+@keyframes sj-flag { 0%, 100% { transform: skewY(0deg); } 50% { transform: skewY(-6deg); } }
+.sj-flag { transform-box: fill-box; transform-origin: 0 50%; animation: sj-flag 2.8s ease-in-out infinite; }
+@keyframes sj-drift {
+  0% { transform: translateY(0); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(-70px); opacity: 0; }
+}
+.sj-drift { animation: sj-drift 7s ease-in infinite; }
+/* a card rises into place as the page opens */
+@keyframes sj-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.sj-rise { animation: sj-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .sj-turn, .sj-sway, .sj-flag, .sj-drift, .sj-rise { animation: none; }
+}
+
+/* a dropdown list opening */
+@keyframes sj-pop { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+.sj-pop { animation: sj-pop 140ms ease-out; transform-origin: top; }
+
+/* Every other dropdown in the admin opens as a solid, rounded list in the site's colours (browsers that can style it;
+   others keep their own). In the base layer, so a select styled with its own classes keeps them. */
+@layer base {
+  @supports (appearance: base-select) {
+    select:not([multiple]),
+    select:not([multiple])::picker(select) {
+      appearance: base-select;
+    }
+    select:not([multiple]) {
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    select::picker-icon {
+      color: #968a8a;
+      transition: rotate 0.15s;
+    }
+    select:open::picker-icon {
+      rotate: 180deg;
+    }
+    select::picker(select) {
+      margin-block: 6px;
+      padding: 4px;
+      border: 1px solid #e7d3b4;
+      border-radius: 12px;
+      background: #fffaf2;
+      box-shadow: 0 16px 40px rgba(62, 24, 21, 0.22);
+      max-height: 18rem;
+    }
+    select option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      color: var(--color-heading, #2b1b17);
+      cursor: pointer;
+    }
+    select option:hover,
+    select option:focus-visible {
+      background: #ffe6c4;
+      outline: none;
+    }
+    select option:checked {
+      font-weight: 600;
+    }
+    select option::checkmark {
+      order: 1;
+      margin-left: auto;
+      color: #e87722;
+    }
+  }
+}

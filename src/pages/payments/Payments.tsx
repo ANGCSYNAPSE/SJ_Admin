@@ -4,6 +4,7 @@ import {
   BellRing,
   CircleAlert,
   Coins,
+  Crown,
   HandCoins,
   Loader2,
   PlugZap,
@@ -13,6 +14,7 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
+import { fetchUpgrades, type UpgradeList } from '../../api/upgrades'
 import {
   fetchDiagnostics,
   fetchFeeSettings,
@@ -132,17 +134,26 @@ export function Payments() {
 /* ───────── Overview ───────── */
 function Overview() {
   const [data, setData] = useState<PaymentSummary | null>(null)
+  const [upgrades, setUpgrades] = useState<UpgradeList | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     fetchPaymentSummary().then(setData).catch((e) => setError(apiErrorMessage(e, 'Could not load the payment summary.')))
+    fetchUpgrades().then(setUpgrades).catch(() => setUpgrades(null))
   }, [])
 
   if (error) return <p className="text-sm text-red-600">{error}</p>
   if (!data) return <Loader />
 
+  // membership upgrades paid on the website or recorded by the team, less refunds
+  const paid = (upgrades?.items ?? []).filter((u) => u.paidAt)
+  const today = new Date().toDateString()
+  const paidToday = paid.filter((u) => new Date(u.paidAt!).toDateString() === today)
+  const net = (list: typeof paid) => list.reduce((n, u) => n + Math.max(0, u.payable - (u.refundedAmount ?? 0)), 0)
+
   return (
     <div className="flex flex-col gap-6">
+      <h2 className="-mb-2 text-sm font-semibold text-heading">Registration fee</h2>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Collected so far" value={rupees(data.collected.amount)} icon={Wallet} tone="bg-green-600" hint={`${data.collected.payments} payments`} />
         <Stat label="Collected today" value={rupees(data.collected.today.amount)} icon={Coins} tone="bg-orange" hint={`${data.collected.today.count} payments`} />
@@ -154,6 +165,17 @@ function Overview() {
         <Stat label="Part paid" value={String(data.devotees.partial)} icon={CircleAlert} tone="bg-amber-500" hint="a balance is due" />
         <Stat label="Not paid yet" value={String(data.devotees.unpaid)} icon={CircleAlert} tone="bg-red-500" hint={`of ${data.devotees.total} devotees`} />
       </div>
+      {upgrades && (
+        <>
+          <h2 className="-mb-2 text-sm font-semibold text-heading">Membership upgrades</h2>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Stat label="Collected so far" value={rupees(upgrades.counts.collected)} icon={Crown} tone="bg-blue-600" hint={`${paid.length} paid upgrades${upgrades.counts.points ? ` · ${upgrades.counts.points.toLocaleString('en-IN')} points used` : ''}`} />
+            <Stat label="Collected today" value={rupees(net(paidToday))} icon={Coins} tone="bg-orange" hint={`${paidToday.length} payments`} />
+            <Stat label="Still to collect" value={rupees(upgrades.counts.toCollect ?? 0)} icon={HandCoins} tone="bg-red-500" hint={`${upgrades.counts.pendingPayment} waiting for payment`} />
+            <Stat label="All money collected" value={rupees(data.collected.amount + upgrades.counts.collected)} icon={Wallet} tone="bg-maroon" hint="registration fee and upgrades" />
+          </div>
+        </>
+      )}
       <p className="text-[13px] text-muted">
         Fee: {rupees(data.fee.total)}{data.fee.minimum < data.fee.total ? `, at least ${rupees(data.fee.minimum)} for the first payment` : ', paid in one go'}.
         {data.outstanding.failedAttempts > 0 && ` ${data.outstanding.failedAttempts} failed attempt(s).`}
