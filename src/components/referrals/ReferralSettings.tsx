@@ -396,7 +396,7 @@ function OfferCodes({ rules, onChange }: { rules: ReferralRules; onChange: (r: R
       <div>
         <span className="text-[13px] font-bold text-heading">Offer codes</span>
         <p className="text-[12px] text-body">
-          Members may end their referral code with one of these numbers, e.g. ROHIT{offers[0] ?? 300} or SH{offers[0] ?? 100}. Whoever joins
+          Devotees may end their referral code with one of these numbers, e.g. ROHIT{offers[0] ?? 300} or SH{offers[0] ?? 100}. Whoever joins
           with such a code gets that many points as their referral bonus (in place of the usual {rules.referralBonusPoints ?? 0}), on top of the
           welcome bonus. When members change their code they see ready-made suggestions from
           their name. A code can end in a number only when it is one of these; if you stop an offer, codes ending in it give the usual
@@ -452,13 +452,13 @@ function OfferCodes({ rules, onChange }: { rules: ReferralRules; onChange: (r: R
 const showPoints = (n: number) => n.toLocaleString('en-IN')
 
 /**
- * The chain as a worked example under the rules on screen: a new member joins with the code of someone with a line of people
+ * The chain as a worked example under the rules on screen: a new devotee joins with the code of someone with a line of people
  * above them up to the main account, and what one join costs in chains of different length.
  */
 function ChainExample({ joiner, direct, ups, deeper, cost }: { joiner: number; direct: number; ups: number[]; deeper: number; cost: (above: number) => number }) {
   const above = Math.max(6, ups.length + 2)
   const rows = [
-    { who: 'New member', role: 'joins with a code', points: joiner },
+    { who: 'New devotee', role: 'joins with a code', points: joiner },
     { who: 'Code owner', role: 'direct referrer', points: direct },
     ...Array.from({ length: above }, (_, i) => ({
       who: i === above - 1 ? 'Top of the chain' : i === 0 ? 'Just above the owner' : `Level ${i + 2}`,
@@ -468,7 +468,7 @@ function ChainExample({ joiner, direct, ups, deeper, cost }: { joiner: number; d
   ]
   return (
     <div className="rounded-lg border border-card-border-alt bg-white px-3 py-2.5 text-[12px]">
-      <p className="mb-2 font-semibold text-heading">Example: a new member joins, and the code owner has {above} people above them</p>
+      <p className="mb-2 font-semibold text-heading">Example: a new devotee joins, and the code owner has {above} people above them</p>
       <div className="grid gap-1.5 sm:grid-cols-4 lg:grid-cols-5">
         {rows.map((r, i) => (
           <div key={i} className={`rounded-md px-2 py-1.5 ${r.points > 0 ? 'bg-[#f0faf2]' : 'bg-search-bg'}`}>

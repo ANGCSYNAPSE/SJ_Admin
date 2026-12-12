@@ -81,6 +81,40 @@ export function AdminRoles() {
         </div>
       </section>
 
+      {data.accountRoles && data.accountRoles.length > 0 && (
+        <section className="flex flex-col rounded-xl border border-card-border-alt bg-white">
+          <p className="border-b border-card-border-alt px-5 py-3 font-semibold text-heading">Account roles</p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-[13px]">
+              <thead className="bg-[#faf6ee] text-[11px] uppercase text-[#666]">
+                <tr>
+                  {['Role', 'Who it is for', 'People'].map((h) => (
+                    <th key={h} className="px-4 py-2.5 font-semibold">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {data.accountRoles.map((r) => (
+                  <tr key={r.key} className="border-t border-card-border-alt">
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-heading">
+                        {r.name}
+                        {r.isDefault && <span className="ml-1.5 text-[11px] font-normal text-muted">(new accounts)</span>}
+                      </p>
+                      <p className="text-[11px] text-muted">{r.nameHi}</p>
+                    </td>
+                    <td className="px-4 py-3 text-body">{r.description}</td>
+                    <td className="px-4 py-3 font-semibold text-heading">{r.people.toLocaleString('en-IN')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       <section className="flex flex-col rounded-xl border border-card-border-alt bg-white">
         <div className="flex items-center justify-between border-b border-card-border-alt px-5 py-3">
           <p className="font-semibold text-heading">Admins</p>
@@ -140,7 +174,7 @@ export function AdminRoles() {
 
       <section className="flex flex-col rounded-xl border border-card-border-alt bg-white">
         <div className="flex items-center justify-between border-b border-card-border-alt px-5 py-3">
-          <p className="font-semibold text-heading">Roles</p>
+          <p className="font-semibold text-heading">Admin roles (what a limited admin may do)</p>
           {full && (
             <button type="button" onClick={() => setEditing('new')} className="flex items-center gap-1.5 rounded-lg bg-orange px-3 py-1.5 text-xs font-semibold text-white">
               <Plus size={13} /> Add a role

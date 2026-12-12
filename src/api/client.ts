@@ -24,10 +24,11 @@ function normalizeBaseUrl(raw: string | undefined): string {
 const rawBase = import.meta.env.VITE_API_BASE_URL
 const pointsAtThisMachine = /^(https?:\/\/)?(localhost|127\.0\.0\.1)/i.test((rawBase ?? '').trim())
 // In development too (vite.config.ts forwards /api and /uploads to the backend), so the cookie is first-party there as well.
-const baseURL = !pointsAtThisMachine ? '/api/v1' : normalizeBaseUrl(rawBase)
+// While developing it is /admin-api/v1, so the admin's sign-in cookie is not the website's (see vite.config.ts).
+const baseURL = pointsAtThisMachine ? normalizeBaseUrl(rawBase) : import.meta.env.DEV ? '/admin-api/v1' : '/api/v1'
 
 /** Origin the backend serves static /uploads from (baseURL minus the /api/v1 suffix). */
-export const apiOrigin = baseURL.replace(/\/api\/v1\/?$/, '')
+export const apiOrigin = baseURL.replace(/\/(admin-)?api\/v1\/?$/, '')
 
 export function resolveUploadUrl(pathOrUrl: string | null | undefined): string | null {
   if (!pathOrUrl) return null

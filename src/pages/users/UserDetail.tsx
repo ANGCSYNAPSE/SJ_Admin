@@ -10,7 +10,7 @@ import { DocumentButtons, DocumentPreview } from '../../components/payments/Docu
 import { apiErrorMessage, resolveUploadUrl } from '../../api/client'
 import { formatDate, formatDateTime } from '../../lib/format'
 import { fieldLabel, hiddenFields, typeLabel } from '../../lib/registrations'
-import { formatLastActive, roleLabel, userStatus } from '../../lib/users'
+import { formatLastActive, standingLabel, userStatus } from '../../lib/users'
 import { MessageDialog } from '../../components/registrations/MessageDialog'
 import { CompletenessBadge, RegistrationStatusBadge } from '../../components/registrations/RegistrationBadges'
 import { Value, isBlank } from '../../components/registrations/RegistrationDrawer'
@@ -192,7 +192,12 @@ export function UserDetail() {
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="font-display text-2xl font-bold text-maroon">{user.fullName}</h1>
             <UserStatusBadge status={status} />
-            <span className="rounded-full bg-search-bg px-2.5 py-0.5 text-[11px] font-bold text-body">{roleLabel[user.role]}</span>
+            <span className="rounded-full bg-search-bg px-2.5 py-0.5 text-[11px] font-bold text-body">{standingLabel(user)}</span>
+            {user.tags?.map((t) => (
+              <span key={t.kind + t.label} className="rounded-full bg-[#fdf1dc] px-2.5 py-0.5 text-[11px] font-semibold text-[#8a4b12]">
+                {t.label}
+              </span>
+            ))}
           </div>
           <p className="mt-1 text-sm text-body">
             {user.email} · {user.mobile}
@@ -209,7 +214,7 @@ export function UserDetail() {
                 verifiedAt={file.verifiedAt}
               />
             ) : (
-              <p className="text-[12px] text-muted">Verification marks apply to member accounts.</p>
+              <p className="text-[12px] text-muted">Verification marks apply to devotee accounts.</p>
             )}
           </div>
           {file?.isVerified && file.verifiedAt && (
@@ -263,7 +268,7 @@ export function UserDetail() {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-body">{isAdmin ? 'Administrators have no registrations.' : 'A plain member: no category registrations yet.'}</p>
+              <p className="text-sm text-body">{isAdmin ? 'Administrators have no registrations.' : 'A devotee: no category registrations yet.'}</p>
             )}
           </Card>
 

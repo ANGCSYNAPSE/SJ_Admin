@@ -80,7 +80,7 @@ export function Referrals() {
             label: 'Largest network',
             value: Math.max(0, ...data.people.filter((p) => !p.isMain).map((p) => p.network ?? 0)),
             icon: Network,
-            tip: 'The most people below any one member, at every level (not counting the main account, which has everyone below it).',
+            tip: 'The most people below any one devotee, at every level (not counting the main account, which has everyone below it).',
           },
         ]
       : []),

@@ -1,12 +1,14 @@
-import { useState, type FormEvent } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import brandLogo from '../../assets/logo.png'
 import { apiErrorMessage } from '../../api/client'
-import { useAuth } from '../../context/AuthContext'
+import { resendLoginCode } from '../../api/auth'
+import { NotAnAdmin, useAuth } from '../../context/AuthContext'
+import type { TwoStep } from '../../types/api'
 
 export function Login() {
-  const { user, isLoading, login } = useAuth()
+  const { user, isLoading, login, finishLogin } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [email, setEmail] = useState('')
@@ -14,6 +16,16 @@ export function Login() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // the code emailed after the password, for an admin with two-step sign-in on
+  const [step, setStep] = useState<TwoStep | null>(null)
+  const [code, setCode] = useState('')
+  const [wait, setWait] = useState(0)
+
+  useEffect(() => {
+    if (wait <= 0) return
+    const t = setTimeout(() => setWait(wait - 1), 1000)
+    return () => clearTimeout(t)
+  }, [wait])
 
   if (!isLoading && user) {
     const redirectTo = (location.state as { from?: string } | null)?.from ?? '/'
@@ -25,12 +37,46 @@ export function Login() {
     setError(null)
     setIsSubmitting(true)
     try {
-      await login(email, password)
+      const twoStep = await login(email, password)
+      if (twoStep) {
+        setStep(twoStep)
+        setCode('')
+        setWait(twoStep.resendAfterSeconds)
+        return
+      }
       navigate('/', { replace: true })
     } catch (err) {
-      setError(apiErrorMessage(err, 'Invalid email or password.'))
+      setError(err instanceof NotAnAdmin ? err.message : apiErrorMessage(err, 'Invalid email or password.'))
     } finally {
       setIsSubmitting(false)
+    }
+  }
+
+  async function handleCode(e: FormEvent) {
+    e.preventDefault()
+    if (!step) return
+    setError(null)
+    setIsSubmitting(true)
+    try {
+      await finishLogin(step.challenge, code)
+      navigate('/', { replace: true })
+    } catch (err) {
+      setError(apiErrorMessage(err, 'That code is not right.'))
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  async function sendAgain() {
+    if (!step) return
+    setError(null)
+    try {
+      const next = await resendLoginCode(step.challenge)
+      setStep(next)
+      setCode('')
+      setWait(next.resendAfterSeconds)
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Could not send the code. Please sign in again.'))
     }
   }
 
@@ -43,6 +89,51 @@ export function Login() {
           <p className="text-xs text-muted">Sign in to manage the devotional ecosystem</p>
         </div>
 
+        {step ? (
+        <form onSubmit={handleCode} className="mt-6 flex flex-col gap-4">
+          <p className="text-center text-sm text-body">
+            We have emailed a 6-digit code to <b>{step.email}</b>. It works for {step.minutes} minutes.
+          </p>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="code" className="text-xs font-medium text-heading">
+              Code
+            </label>
+            <input
+              id="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              autoFocus
+              required
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              className="rounded-lg border border-card-border bg-search-bg px-3 py-2.5 text-center font-mono text-lg tracking-[0.4em] text-heading focus:border-orange focus:outline-none"
+            />
+          </div>
+          {error && <p className="text-xs text-red-600">{error}</p>}
+          <button
+            type="submit"
+            disabled={isSubmitting || code.length !== 6}
+            className="rounded-lg bg-orange py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+          >
+            {isSubmitting ? 'Signing in…' : 'Sign in'}
+          </button>
+          <div className="flex items-center justify-between text-xs font-medium">
+            <button
+              type="button"
+              onClick={() => {
+                setStep(null)
+                setError(null)
+              }}
+              className="flex items-center gap-1 text-maroon hover:underline"
+            >
+              <ArrowLeft size={13} /> Back
+            </button>
+            <button type="button" onClick={sendAgain} disabled={wait > 0} className="text-orange hover:underline disabled:text-muted disabled:no-underline">
+              {wait > 0 ? `Send again in ${wait}s` : 'Send the code again'}
+            </button>
+          </div>
+        </form>
+        ) : (
         <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="email" className="text-xs font-medium text-heading">
@@ -103,6 +194,7 @@ export function Login() {
             {isSubmitting ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
+        )}
       </div>
     </div>
   )

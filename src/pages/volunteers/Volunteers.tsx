@@ -170,7 +170,7 @@ export function Volunteers() {
                 >
                   <p className="text-[13px] font-semibold text-heading">
                     {v.fullName}
-                    {v.isMember && <span className="ml-2 rounded-md bg-[#e3f2fd] px-1.5 py-0.5 text-[10px] font-bold text-[#0d47a1]">MEMBER</span>}
+                    {v.hasPaid && <span className="ml-2 rounded-md bg-[#e3f2fd] px-1.5 py-0.5 text-[10px] font-bold text-[#0d47a1]">FEE PAID</span>}
                   </p>
                   <p className="text-[11px] text-muted">
                     {v.email} · {v.mobile}

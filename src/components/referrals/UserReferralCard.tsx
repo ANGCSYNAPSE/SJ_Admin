@@ -71,7 +71,7 @@ export function UserReferralCard({ userId }: { userId: string }) {
             <ul className="grid gap-3 sm:grid-cols-2">
               {data.people.map((p) => {
                 const photo = resolveUploadUrl(p.photoUrl)
-                const kinds = [p.isMember ? 'Member' : null, p.isVolunteer ? 'Volunteer' : null, ...p.types.map((t) => typeLabel[t])].filter(Boolean)
+                const kinds = [p.isVolunteer ? 'Volunteer' : null, ...p.types.map((t) => typeLabel[t])].filter(Boolean)
                 return (
                   <li key={p.id}>
                     <Link to={`/users/${p.id}`} className="flex items-center gap-3 rounded-lg border border-card-border bg-[#fffbf3] p-3 transition-colors hover:border-orange">

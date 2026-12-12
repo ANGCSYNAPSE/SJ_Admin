@@ -1,11 +1,12 @@
 import type { AdminUser, UserRole } from '../types/api'
 
 export const roleLabel: Record<UserRole, string> = {
-  member: 'Devotee',
-  artist: 'Artist',
-  temple_admin: 'Temple Admin',
+  devotee: 'Devotee',
   admin: 'Admin',
 }
+
+/** "Devotee" once the registration fee is paid; before that, or for a volunteer who has not paid, it says so. */
+export const standingLabel = (u: AdminUser) => (u.role === 'devotee' && u.isDevotee === false ? (u.tags?.some((t) => t.kind === 'volunteer') ? 'Volunteer' : 'Fee pending') : roleLabel[u.role])
 
 export type UserStatus = 'active' | 'suspended' | 'unverified'
 
@@ -41,12 +42,14 @@ function csvCell(value: string) {
 }
 
 export function usersToCsv(users: AdminUser[]): string {
-  const header = ['Name', 'Email', 'Phone', 'Role', 'Joined', 'Last Active', 'Status']
+  const header = ['Name', 'Email', 'Phone', 'Role', 'Standing', 'Tags', 'Joined', 'Last Active', 'Status']
   const rows = users.map((u) => [
     u.fullName,
     u.email,
     u.mobile,
     roleLabel[u.role],
+    u.role === 'devotee' ? standingLabel(u) : '',
+    (u.tags ?? []).map((t) => t.label).join('; '),
     new Date(u.createdAt).toISOString().slice(0, 10),
     u.lastLoginAt ? new Date(u.lastLoginAt).toISOString() : '',
     userStatusLabel[userStatus(u)],

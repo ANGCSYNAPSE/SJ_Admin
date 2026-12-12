@@ -70,7 +70,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { label: 'Registrations', path: '/registrations', pending: 'registrations', needs: ['registrations.review'] },
       { label: 'Verification', path: '/verification', pending: 'verification', needs: ['registrations.review'] },
-      { label: 'Member Upgrades', path: '/upgrades', pending: 'upgrades', needs: ['teams.approve', 'teams.structure', 'payments.record', 'payments.refund'] },
+      { label: 'Membership Upgrades', path: '/upgrades', pending: 'upgrades', needs: ['teams.approve', 'teams.structure', 'payments.record', 'payments.refund'] },
     ],
   },
   {

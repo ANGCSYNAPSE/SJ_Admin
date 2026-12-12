@@ -49,7 +49,7 @@ function Toggle({ checked, onChange, children }: { checked: boolean; onChange: (
 
 const AUDIENCE_OPTIONS: { value: EventAudience; label: string; hint: string }[] = [
   { value: 'all', label: 'Everyone', hint: 'Every account on the website' },
-  { value: 'members', label: 'Members', hint: 'Paid members' },
+  { value: 'paid_devotees', label: 'Paid devotees', hint: 'Those who have paid for membership' },
   { value: 'volunteers', label: 'Volunteers', hint: 'Registered volunteers' },
   { value: 'artists', label: 'Artists', hint: 'Artists, dancers and musicians' },
   { value: 'team', label: 'Team members', hint: 'By team, designation or body' },

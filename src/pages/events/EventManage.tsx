@@ -70,10 +70,10 @@ const list = (value: unknown): string[] =>
 
 function downloadCsv(event: EventItem, rows: EventRegistration[]) {
   const cell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
-  const head = ['Name', 'Member no', 'Email', 'Mobile', 'Place', 'Role', 'Status', 'Attendance', 'Skills / art', 'Their note', 'Team note', 'Joined']
+  const head = ['Name', 'Devotee no', 'Email', 'Mobile', 'Place', 'Role', 'Status', 'Attendance', 'Skills / art', 'Their note', 'Team note', 'Joined']
   const body = rows.map((r) => [
     r.fullName,
-    r.memberNo,
+    r.devoteeNo,
     r.email,
     r.mobile,
     r.location || [r.volunteerCity, r.volunteerState].filter(Boolean).join(', '),
@@ -422,7 +422,7 @@ export function EventManage() {
                   <div className="flex min-w-0 flex-1 flex-col pr-3">
                     <p className="truncate text-xs font-semibold text-heading">
                       {r.fullName}
-                      {r.memberNo && <span className="ml-1.5 font-normal text-muted">#{r.memberNo}</span>}
+                      {r.devoteeNo && <span className="ml-1.5 font-normal text-muted">#{r.devoteeNo}</span>}
                     </p>
                     <p className="truncate text-[11px] text-muted">{[r.mobile, r.email].filter(Boolean).join(' · ')}</p>
                     <p className="truncate text-[11px] text-muted">{r.location || [r.volunteerCity, r.volunteerState].filter(Boolean).join(', ')}</p>

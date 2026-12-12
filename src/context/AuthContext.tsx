@@ -1,18 +1,28 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import { fetchMe, login as loginRequest, logout as logoutRequest } from '../api/auth'
+import { fetchMe, login as loginRequest, loginWithCode, logout as logoutRequest } from '../api/auth'
 import { refreshAccessToken, SESSION_ENDED, setAccessToken } from '../api/client'
-import type { AdminUser } from '../types/api'
+import type { AdminUser, TwoStep } from '../types/api'
 
 interface AuthContextValue {
   user: AdminUser | null
   isLoading: boolean
-  login: (email: string, password: string, remember?: boolean) => Promise<void>
+  /** Signs in, or (the admin has two-step sign-in on) answers with the code that is now waited for. */
+  login: (email: string, password: string, remember?: boolean) => Promise<TwoStep | null>
+  /** The second step: the emailed code. */
+  finishLogin: (challenge: string, code: string) => Promise<void>
   logout: () => Promise<void>
   /** Re-reads the signed-in admin (after their details changed). */
   refreshUser: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
+
+/** Signing in to the admin panel with an account that is not an admin's. */
+export class NotAnAdmin extends Error {
+  constructor() {
+    super("This account doesn't have admin access. Sign in with an administrator account.")
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AdminUser | null>(null)
@@ -29,7 +39,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       try {
         const me = await fetchMe()
-        if (!cancelled) setUser(me)
+        // someone who is not an admin is treated as signed out here: the login page shows, not a dead end
+        if (me.role !== 'admin') setAccessToken(null)
+        else if (!cancelled) setUser(me)
       } catch {
         setAccessToken(null)
       } finally {
@@ -55,6 +67,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string, remember = true) => {
     const result = await loginRequest(email, password, remember)
+    if ('twoStep' in result) return result.twoStep
+    setAccessToken(result.accessToken)
+    if (result.user.role !== 'admin') {
+      await logoutRequest().catch(() => {})
+      setAccessToken(null)
+      throw new NotAnAdmin()
+    }
+    setUser(result.user)
+    return null
+  }, [])
+
+  const finishLogin = useCallback(async (challenge: string, code: string) => {
+    const result = await loginWithCode(challenge, code)
     setAccessToken(result.accessToken)
     setUser(result.user)
   }, [])
@@ -76,7 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  return <AuthContext.Provider value={{ user, isLoading, login, logout, refreshUser }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ user, isLoading, login, finishLogin, logout, refreshUser }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth() {

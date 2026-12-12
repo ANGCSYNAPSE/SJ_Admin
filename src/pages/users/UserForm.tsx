@@ -59,7 +59,7 @@ export function UserForm() {
   const [mobile, setMobile] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [role, setRole] = useState<UserRole>('member')
+  const [role, setRole] = useState<UserRole>('devotee')
   const [location, setLocation] = useState('')
   const [status, setStatus] = useState<NewUserStatus>('active')
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)

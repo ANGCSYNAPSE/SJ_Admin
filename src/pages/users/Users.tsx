@@ -5,7 +5,7 @@ import { deleteUser, deleteUsers, fetchUsers, setUserBlocked } from '../../api/u
 import { apiErrorMessage, resolveUploadUrl } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
 import { formatDate } from '../../lib/format'
-import { formatLastActive, roleLabel, userStatus, usersToCsv, type UserStatus } from '../../lib/users'
+import { formatLastActive, roleLabel, standingLabel, userStatus, usersToCsv, type UserStatus } from '../../lib/users'
 import { UserStatusBadge } from '../../components/users/UserStatusBadge'
 import { DeleteUserDialog } from '../../components/users/DeleteUserDialog'
 import { DeletedUsers } from '../../components/users/DeletedUsers'
@@ -123,7 +123,7 @@ export function Users() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all')
+  const [roleFilter, setRoleFilter] = useState<'all' | 'pending' | UserRole>('all')
   const [statusFilter, setStatusFilter] = useState<'all' | UserStatus>('all')
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -190,7 +190,7 @@ export function Users() {
   const filtered = useMemo(
     () =>
       users.filter((u) => {
-        if (roleFilter !== 'all' && u.role !== roleFilter) return false
+        if (roleFilter === 'pending' ? !(u.role === 'devotee' && u.isDevotee === false) : roleFilter !== 'all' && u.role !== roleFilter) return false
         if (statusFilter !== 'all' && userStatus(u) !== statusFilter) return false
         return true
       }),
@@ -365,7 +365,7 @@ export function Users() {
             <select
               value={roleFilter}
               onChange={(e) => {
-                setRoleFilter(e.target.value as 'all' | UserRole)
+                setRoleFilter(e.target.value as 'all' | 'pending' | UserRole)
                 setPage(1)
               }}
               className={selectClass}
@@ -376,6 +376,7 @@ export function Users() {
                   Role: {roleLabel[key]}
                 </option>
               ))}
+              <option value="pending">Devotee: fee not paid yet</option>
             </select>
             <ChevronDown size={12} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted" />
           </div>
@@ -494,11 +495,20 @@ export function Users() {
                       <span className="font-mono tracking-wide">{referrals.get(u.id)!.code}</span> · {referrals.get(u.id)!.points.toLocaleString('en-IN')} points
                     </p>
                   )}
+                  {u.tags && u.tags.length > 0 && (
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {u.tags.map((t) => (
+                        <span key={t.kind + t.label} className="max-w-full truncate rounded-full bg-[#fdf1dc] px-2 py-0.5 text-[10px] font-semibold text-[#8a4b12]">
+                          {t.label}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
               <p className="w-[200px] shrink-0 truncate pr-3 text-sm text-[#444]">{u.email}</p>
               <p className="w-[115px] shrink-0 text-sm text-[#444]">{u.mobile}</p>
-              <p className="w-[100px] shrink-0 text-sm text-heading">{roleLabel[u.role]}</p>
+              <p className={`w-[100px] shrink-0 text-sm ${standingLabel(u) === 'Fee pending' ? 'font-semibold text-[#b45309]' : 'text-heading'}`}>{standingLabel(u)}</p>
               <p className="w-[105px] shrink-0 text-sm text-[#666]">{formatDate(u.createdAt)}</p>
               <p className="w-[105px] shrink-0 text-sm text-[#666]">{formatLastActive(u.lastLoginAt)}</p>
               <div className="w-[100px] shrink-0">

@@ -204,7 +204,7 @@ export function Verification() {
                     </td>
                     <td className="px-4 py-3">
                       {u.registrations.length === 0 ? (
-                        <span className="text-muted">Plain member</span>
+                        <span className="text-muted">Devotee</span>
                       ) : (
                         <div className="flex flex-col gap-1">
                           {u.registrations.map((r, i) => (

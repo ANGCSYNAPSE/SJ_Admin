@@ -11,7 +11,7 @@ import { EntryTag, InfoTip } from './PointsInfo'
 const input = 'w-full rounded-lg border border-card-border bg-white px-3 py-2 text-sm text-heading focus:border-orange focus:outline-none'
 const int = (v: string) => Math.max(0, Math.floor(Number(v) || 0))
 const n = (v: number) => v.toLocaleString('en-IN')
-const SERVICE_NAME: Record<RewardService, string> = { seva: 'Seva', registration: 'Registration fee', upgrade: 'Member upgrade' }
+const SERVICE_NAME: Record<RewardService, string> = { seva: 'Seva', registration: 'Registration fee', upgrade: 'Membership upgrade' }
 const PERIODS: [RewardPeriod, string][] = [
   ['day', 'Daily (30 days)'],
   ['week', 'Weekly (12 weeks)'],
@@ -59,7 +59,7 @@ export function RewardsPanel() {
     { label: 'Referral bonuses', value: n(t.referralBonuses), tip: `${stats.rules.referralBonusPoints} extra to a new person who joined with a code.` },
     { label: 'Points redeemed', value: n(t.pointsRedeemed), tip: 'Points spent on payments that went through, less any given back for refunds.' },
     { label: 'Discounts given', value: `₹${n(t.discountRupees)}`, tip: 'What the redeemed points were worth on those payments.' },
-    { label: 'Points not yet spent', value: n(t.outstandingPoints), tip: `What members hold now and can still spend, worth ₹${n(t.outstandingValue)}. ${n(t.reservedPoints)} more are held for payments in progress.` },
+    { label: 'Points not yet spent', value: n(t.outstandingPoints), tip: `What devotees hold now and can still spend, worth ₹${n(t.outstandingValue)}. ${n(t.reservedPoints)} more are held for payments in progress.` },
   ]
   const top = Math.max(1, ...stats.series.map((s) => Math.max(s.earned, s.spent)))
 
@@ -195,7 +195,7 @@ export function RewardsPanel() {
           <div>
             <h2 className="font-display text-lg font-bold text-maroon">Spending points</h2>
             <p className="text-[13px] text-body">
-              Members can use points for a discount when they pay. The server works the discount out every time; points are held while
+              Devotees can use points for a discount when they pay. The server works the discount out every time; points are held while
               the payment is open, spent only when it goes through, and given back if it fails, expires or is refunded.
             </p>
           </div>

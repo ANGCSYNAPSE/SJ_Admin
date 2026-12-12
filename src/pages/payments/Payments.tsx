@@ -146,13 +146,13 @@ function Overview() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Collected so far" value={rupees(data.collected.amount)} icon={Wallet} tone="bg-green-600" hint={`${data.collected.payments} payments`} />
         <Stat label="Collected today" value={rupees(data.collected.today.amount)} icon={Coins} tone="bg-orange" hint={`${data.collected.today.count} payments`} />
-        <Stat label="Still to collect" value={rupees(data.outstanding.amount)} icon={HandCoins} tone="bg-red-500" hint="balance across all members" />
-        <Stat label="Collection rate" value={`${data.collectionRate}%`} icon={ShieldCheck} tone="bg-maroon" hint={`of ${rupees(data.fee.total)} per member`} />
+        <Stat label="Still to collect" value={rupees(data.outstanding.amount)} icon={HandCoins} tone="bg-red-500" hint="balance across all devotees" />
+        <Stat label="Collection rate" value={`${data.collectionRate}%`} icon={ShieldCheck} tone="bg-maroon" hint={`of ${rupees(data.fee.total)} per devotee`} />
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Paid in full" value={String(data.members.fullyPaid)} icon={BadgeCheck} tone="bg-green-600" />
-        <Stat label="Part paid" value={String(data.members.partial)} icon={CircleAlert} tone="bg-amber-500" hint="a balance is due" />
-        <Stat label="Not paid yet" value={String(data.members.unpaid)} icon={CircleAlert} tone="bg-red-500" hint={`of ${data.members.total} members`} />
+        <Stat label="Paid in full" value={String(data.devotees.fullyPaid)} icon={BadgeCheck} tone="bg-green-600" />
+        <Stat label="Part paid" value={String(data.devotees.partial)} icon={CircleAlert} tone="bg-amber-500" hint="a balance is due" />
+        <Stat label="Not paid yet" value={String(data.devotees.unpaid)} icon={CircleAlert} tone="bg-red-500" hint={`of ${data.devotees.total} devotees`} />
       </div>
       <p className="text-[13px] text-muted">
         Fee: {rupees(data.fee.total)}{data.fee.minimum < data.fee.total ? `, at least ${rupees(data.fee.minimum)} for the first payment` : ', paid in one go'}.
@@ -219,7 +219,7 @@ function Owing() {
           <table className="w-full min-w-[900px] text-left text-[13px]">
             <thead className="bg-search-bg text-[12px] uppercase tracking-wide text-muted">
               <tr>
-                <th className="px-4 py-3">Member</th>
+                <th className="px-4 py-3">Devotee</th>
                 <th className="px-4 py-3">Registered as</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Paid</th>
@@ -237,7 +237,7 @@ function Owing() {
                     <p className="text-muted">+91 {u.mobile}</p>
                   </td>
                   <td className="px-4 py-3 text-body">
-                    {u.registrations.length === 0 ? 'Member' : u.registrations.map((t) => typeLabel[t as RegistrationType] ?? t).join(', ')}
+                    {u.registrations.length === 0 ? 'Devotee' : u.registrations.map((t) => typeLabel[t as RegistrationType] ?? t).join(', ')}
                   </td>
                   <td className="px-4 py-3">
                     <Pill tone={u.state === 'partial' ? 'amber' : 'red'}>{u.state === 'partial' ? 'Part paid' : 'Not paid'}</Pill>
@@ -443,7 +443,7 @@ function AllPayments() {
             <thead className="bg-search-bg text-[12px] uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Member</th>
+                <th className="px-4 py-3">Devotee</th>
                 <th className="px-4 py-3">Amount</th>
                 <th className="px-4 py-3">Type</th>
                 <th className="px-4 py-3">Status</th>
@@ -590,7 +590,7 @@ function FeeAndRazorpay() {
         </div>
         <p className="text-[13px] text-body">
           The fee is paid in one go when the minimum equals the total (₹1,100 now). A lower minimum lets people pay in parts. Changes apply to
-          the next payment; what members have already paid is never touched.
+          the next payment; what devotees have already paid is never touched.
         </p>
         <label className="text-xs font-semibold text-heading">
           Total fee (₹)

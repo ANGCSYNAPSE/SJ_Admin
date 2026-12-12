@@ -16,7 +16,7 @@ export interface FeeSettings {
 export interface PaymentSummary {
   fee: FeeRules
   collected: { amount: number; payments: number; today: { amount: number; count: number } }
-  members: { total: number; fullyPaid: number; partial: number; unpaid: number }
+  devotees: { total: number; fullyPaid: number; partial: number; unpaid: number }
   outstanding: { amount: number; failedAttempts: number; abandonedCheckouts: number }
   collectionRate: number
 }

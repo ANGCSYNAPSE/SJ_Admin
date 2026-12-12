@@ -86,7 +86,7 @@ export function Dashboard() {
     { label: 'Certificates to approve', value: platform?.waiting.certificatesToApprove, to: '/certificates#pending', icon: Award },
     // the same queues the menu's badges count
     { label: 'Accounts to verify', value: pending?.verification, to: '/verification', icon: ShieldCheck },
-    { label: 'Member upgrade requests', value: pending?.upgrades, to: '/upgrades', icon: TrendingUp },
+    { label: 'Membership upgrade requests', value: pending?.upgrades, to: '/upgrades', icon: TrendingUp },
     { label: 'Volunteers to approve', value: pending?.volunteers, to: '/volunteers', icon: UserCheck },
     { label: 'Temples to approve', value: pending?.temples, to: '/temples', icon: Landmark },
     { label: 'Dharamshalas to approve', value: pending?.dharamshalas, to: '/dharamshalas', icon: Hotel },

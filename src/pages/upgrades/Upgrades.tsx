@@ -89,10 +89,10 @@ export function Upgrades() {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="flex items-center gap-2 font-display text-2xl font-bold text-maroon">
-          <Crown size={22} className="text-orange" /> Member upgrades
+          <Crown size={22} className="text-orange" /> Membership upgrades
         </h1>
         <p className="text-[13px] text-body">
-          Everyone joins as a member. Members ask to serve at a place (National, State, District … Village) as President, Vice President,
+          Everyone joins as a devotee. Devotees ask to serve at a place (National, State, District … Village) as President, Vice President,
           General Secretary, Secretary, Treasurer, Member or another post. Approve a new request and set its fee: they then pay it (points can pay part of
           it) and the upgrade is done. Declining gives back anything paid.
         </p>
@@ -140,7 +140,7 @@ export function Upgrades() {
             <table className="w-full min-w-[860px] text-left text-[13px]">
               <thead className="text-[11px] uppercase text-[#666]">
                 <tr>
-                  {['Member', 'Asked for', 'Fee', 'Status', ''].map((h) => (
+                  {['Devotee', 'Asked for', 'Fee', 'Status', ''].map((h) => (
                     <th key={h} className="px-4 py-2.5 font-semibold">
                       {h}
                     </th>
@@ -313,7 +313,7 @@ function AcceptDialog({ row, busy, onClose, onAccept }: { row: UpgradeRow; busy:
           </span>
         </label>
         <label className="mt-3 flex flex-col gap-1.5 text-[13px] font-semibold text-heading">
-          A note for them <span className="text-[11px] font-normal text-muted">(optional, shown to the member)</span>
+          A note for them <span className="text-[11px] font-normal text-muted">(optional, shown to the devotee)</span>
           <textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, 1000))} rows={2} className={`${input} resize-none`} />
         </label>
         <p className="mt-3 rounded-lg bg-[#fff9e6] px-3 py-2 text-[12px] text-[#8a6100]">
@@ -378,11 +378,11 @@ function LevelEditor() {
   return (
     <section className="flex flex-col gap-4 rounded-xl border border-card-border-alt bg-white p-5">
       <div>
-        <h2 className="font-display text-lg font-bold text-maroon">Member levels and prices</h2>
+        <h2 className="font-display text-lg font-bold text-maroon">Membership levels and prices</h2>
         <p className="text-[13px] text-body">
           Biggest first. These prices are suggested when you approve a request (you set the actual fee then); what a member paid for
           their current level is taken off when they ask for a bigger one. Points can pay part of the fee (see Referrals →
-          Rewards & redemption → “Member upgrade”).
+          Rewards & redemption → “Membership upgrade”).
         </p>
       </div>
       <div className="overflow-x-auto">

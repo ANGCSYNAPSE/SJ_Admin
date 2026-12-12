@@ -120,7 +120,7 @@ export function RefundDialog({ payment, onClose, onDone }: { payment: PaymentRow
               <dd className={`font-semibold ${done.fee.balance > 0 ? 'text-red-600' : 'text-green-700'}`}>{rupees(done.fee.balance)}</dd>
             </div>
             <div className="flex justify-between gap-3 px-4 py-2.5">
-              <dt className="text-muted">Member</dt>
+              <dt className="text-muted">Devotee</dt>
               <dd className="text-heading">Notified in their bell and by email</dd>
             </div>
           </dl>

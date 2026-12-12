@@ -145,7 +145,6 @@ function NodeCard({ node, open, onToggle }: { node: ReferralNode; open: boolean;
         {node.name}
       </Link>
       <span className="flex flex-wrap justify-center gap-1">
-        {node.isMember && <span className="rounded bg-orange/10 px-1.5 text-[10px] font-semibold text-orange">Member</span>}
         {node.viaCode === false && !main && (
           <span className="rounded bg-[#eef0f3] px-1.5 text-[10px] font-semibold text-[#4b5563]" title="Joined without a referral code, so they sit under the main account">
             Joined directly

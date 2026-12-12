@@ -16,6 +16,16 @@ export interface AdminRole {
   holders: number
 }
 
+/** A role an account can have (the roles table), and how many people have it. */
+export interface AccountRole {
+  key: string
+  name: string
+  nameHi: string | null
+  description: string | null
+  isDefault: boolean
+  people: number
+}
+
 export interface AdminPerson {
   id: string
   fullName: string
@@ -25,6 +35,8 @@ export interface AdminPerson {
 }
 
 export interface RolesData {
+  /** Missing from an older server, and empty until its database update is run. */
+  accountRoles?: AccountRole[]
   roles: AdminRole[]
   admins: AdminPerson[]
   permissions: Permission[]

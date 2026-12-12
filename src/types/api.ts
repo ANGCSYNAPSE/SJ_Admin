@@ -1,4 +1,5 @@
-export type UserRole = 'member' | 'artist' | 'temple_admin' | 'admin'
+/** The two roles an account can have (the backend's roles table). */
+export type UserRole = 'devotee' | 'admin'
 
 export interface AdminUser {
   id: string
@@ -15,6 +16,10 @@ export interface AdminUser {
   avatarUrl?: string | null
   lastLoginAt?: string | null
   createdAt: string
+  /** The registration fee is paid: a Devotee in full. Missing from an older server. */
+  isDevotee?: boolean
+  /** Their posts in the teams, their art, and the like: not roles. */
+  tags?: { kind: 'post' | 'art' | 'place' | 'volunteer'; label: string }[]
   /** For the signed-in admin: their admin role and what it allows. No role = a full admin. */
   admin?: AdminAccess
 }
@@ -23,6 +28,17 @@ export interface AdminAccess {
   superAdmin: boolean
   role: { id: string; key: string; name: string } | null
   permissions: string[]
+  /** Signs in with an emailed code after the password. Missing from an older server. */
+  twoStep?: boolean
+}
+
+/** A code has been emailed: the second step of signing in. */
+export interface TwoStep {
+  challenge: string
+  /** the address, mostly hidden */
+  email: string
+  minutes: number
+  resendAfterSeconds: number
 }
 
 export interface ApiEnvelope<T> {
@@ -153,7 +169,7 @@ export interface EventItem {
 
 export type EventPublishStatus = 'draft' | 'published' | 'cancelled'
 export type EventPhase = 'draft' | 'scheduled' | 'upcoming' | 'live' | 'ended' | 'cancelled'
-export type EventAudience = 'all' | 'members' | 'volunteers' | 'artists' | 'team'
+export type EventAudience = 'all' | 'paid_devotees' | 'volunteers' | 'artists' | 'team'
 /** Team members to tell about an event: by team, designation and body (with everything below it). */
 export interface EventTeamAudience {
   teams: ('management' | 'national' | 'international')[]
@@ -186,8 +202,7 @@ export interface EventRegistration {
   mobile: string | null
   location: string | null
   avatarUrl: string | null
-  isMember: boolean
-  memberNo: string | null
+  devoteeNo: string | null
   volunteerSkills: string[] | null
   volunteerCity: string | null
   volunteerState: string | null
@@ -440,7 +455,6 @@ export interface ReferralNode {
   name: string
   photoUrl: string | null
   location: string | null
-  isMember: boolean
   verified: boolean
   joinedAt: string
   direct: number
@@ -512,7 +526,6 @@ export interface ReferredPerson {
   photoUrl: string | null
   location: string | null
   verified: boolean
-  isMember: boolean
   isVolunteer: boolean
   types: RegistrationType[]
   cardCode: string | null

@@ -76,7 +76,7 @@ export interface DeletedUser {
   email: string | null
   mobile: string | null
   role: string | null
-  memberNo: string | null
+  devoteeNo: string | null
   avatarUrl: string | null
   location: string | null
   joinedAt: string | null

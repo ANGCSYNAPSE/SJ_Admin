@@ -269,7 +269,7 @@ export function Settings() {
           </div>
         </Card>
 
-        <Card id="certificate" icon={Award} title="Certificate design" text="Members do not choose a design: every certificate of appreciation on the website is drawn in the one chosen here.">
+        <Card id="certificate" icon={Award} title="Certificate design" text="Devotees do not choose a design: every certificate of appreciation on the website is drawn in the one chosen here.">
           <div role="radiogroup" aria-label="Certificate design" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {CERTIFICATE_DESIGNS.map((d) => {
               const on = design === d.id
@@ -298,7 +298,7 @@ export function Settings() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <SaveButton busy={busy === 'certificate'} onClick={() => save('certificate')} />
-            {(saved.certificate?.design ?? 'shyam') !== design && <span className="text-[12px] text-muted">Not saved yet: members still see {CERTIFICATE_DESIGNS.find((d) => d.id === (saved.certificate?.design ?? 'shyam'))?.name}.</span>}
+            {(saved.certificate?.design ?? 'shyam') !== design && <span className="text-[12px] text-muted">Not saved yet: devotees still see {CERTIFICATE_DESIGNS.find((d) => d.id === (saved.certificate?.design ?? 'shyam'))?.name}.</span>}
           </div>
         </Card>
 

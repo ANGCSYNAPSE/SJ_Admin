@@ -146,7 +146,7 @@ export function NotificationBell() {
               <div className="px-6 py-10 text-center">
                 <BadgeCheck className="mx-auto text-green-600" size={28} />
                 <p className="mt-2 text-sm font-semibold text-heading">All quiet</p>
-                <p className="text-[12px] text-muted">New members, registrations and payments will show up here.</p>
+                <p className="text-[12px] text-muted">New devotees, registrations and payments will show up here.</p>
               </div>
             )}
             {items.map((item) => {

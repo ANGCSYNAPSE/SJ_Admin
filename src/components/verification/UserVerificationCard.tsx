@@ -81,7 +81,7 @@ export function UserVerificationCard({ userId, onChanged }: { userId: string; on
         <div>
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">Registered as</p>
           {detail.registrations.length === 0 ? (
-            <p className="text-[13px] text-body">Plain member (no category).</p>
+            <p className="text-[13px] text-body">Devotee (no category).</p>
           ) : (
             <ul className="flex flex-col gap-1 text-[13px] text-body">
               {detail.registrations.map((r, i) => (

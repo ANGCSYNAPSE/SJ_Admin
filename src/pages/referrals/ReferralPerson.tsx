@@ -47,7 +47,6 @@ export function ReferralPerson() {
             name: data.name,
             photoUrl: null,
             location: null,
-            isMember: false,
             verified: false,
             joinedAt: '',
             direct: data.levels[0] ?? data.count,
@@ -328,7 +327,7 @@ export function ReferralPerson() {
                 ))}
               </ol>
             )}
-            <p className="mt-3 text-[11px] text-muted">Only the team sees this. Members never see who is above them.</p>
+            <p className="mt-3 text-[11px] text-muted">Only the team sees this. Devotees never see who is above them.</p>
           </section>
 
           {data.ledger && (

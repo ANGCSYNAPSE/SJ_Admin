@@ -10,8 +10,8 @@ export interface VolunteerItem {
   email: string
   mobile: string
   isBlocked: boolean
-  /** Has paid the registration fee (fully or in part): a volunteer who is also a member. */
-  isMember: boolean
+  /** Has paid the registration fee (fully or in part). */
+  hasPaid: boolean
   status: VolunteerStatus
   interests: string[]
   skills: string[]

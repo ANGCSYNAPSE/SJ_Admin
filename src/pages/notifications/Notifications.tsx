@@ -148,7 +148,7 @@ function buildAudience(mode: AudienceMode, segment: Segment, people: AdminUser[]
 function describeAudience(a: Audience, names?: Record<string, string>): string {
   if (a.mode === 'all') return 'Everyone'
   if (a.mode === 'users') {
-    const shown = a.userIds.slice(0, 2).map((id) => names?.[id] ?? 'a member')
+    const shown = a.userIds.slice(0, 2).map((id) => names?.[id] ?? 'a devotee')
     return `${a.userIds.length} chosen ${a.userIds.length === 1 ? 'person' : 'people'}${names ? ` (${shown.join(', ')}${a.userIds.length > 2 ? ', …' : ''})` : ''}`
   }
   const s = a.segment
@@ -156,7 +156,7 @@ function describeAudience(a: Audience, names?: Record<string, string>): string {
   if (s.fee) parts.push(s.fee === 'paid' ? 'fee paid in full' : s.fee === 'partial' ? 'fee part-paid' : 'fee unpaid')
   if (s.categories?.length) parts.push(`registered as ${s.categories.map((c) => typeLabel[c].toLowerCase()).join(' / ')}`)
   if (s.profile) parts.push(s.profile === 'incomplete' ? 'profile incomplete' : 'profile complete')
-  if (s.registration) parts.push(s.registration === 'none' ? 'plain members' : 'any registration')
+  if (s.registration) parts.push(s.registration === 'none' ? 'devotees with no registration' : 'any registration')
   if (s.verified) parts.push(s.verified === 'yes' ? 'verified by admin' : 'not verified by admin')
   if (s.volunteer) parts.push(s.volunteer === 'yes' ? 'volunteers' : 'not volunteers')
   if (s.teams?.length) parts.push(`in the ${s.teams.map((t) => TEAM_LABEL[t]).join(' / ')}`)
@@ -525,7 +525,7 @@ function Compose({ onSent }: { onSent: () => void }) {
               </Field>
               <Field label="Has a registration?">
                 <div className="flex flex-wrap gap-2">
-                  {([['', 'Either'], ['any', 'Registered in a category'], ['none', 'Plain members only']] as const).map(([v, l]) => (
+                  {([['', 'Either'], ['any', 'Registered in a category'], ['none', 'Devotees with no registration']] as const).map(([v, l]) => (
                     <Chip key={v} active={segment.registration === v} onClick={() => setSegment({ ...segment, registration: v })}>
                       {l}
                     </Chip>

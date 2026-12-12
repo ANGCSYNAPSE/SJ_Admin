@@ -18,6 +18,15 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       strictPort: true,
       proxy: {
+        // The admin's own way in while developing. On this computer the website (localhost:3000) and the admin share every
+        // cookie, as a browser does not keep cookies apart by port, so signing in on the website used to sign the admin in
+        // as that person too ("Access restricted"). Here the admin's sign-in cookie is kept under /admin-api instead.
+        '/admin-api': {
+          target,
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/admin-api/, '/api'),
+          cookiePathRewrite: { '/api/v1/auth': '/admin-api/v1/auth' },
+        },
         '/api': { target, changeOrigin: true },
         '/uploads': { target, changeOrigin: true },
       },

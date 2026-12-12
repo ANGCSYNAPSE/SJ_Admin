@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { Eye, EyeOff, KeyRound, Loader2, Mail, MapPin, Pencil, Phone, ShieldCheck, X, type LucideIcon } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { changePassword, updateAccount, type AccountChange } from '../../api/auth'
+import { changePassword, confirmTwoStep, startTwoStep, turnOffTwoStep, updateAccount, type AccountChange } from '../../api/auth'
+import type { TwoStep } from '../../types/api'
 import { apiErrorMessage, apiFieldErrors } from '../../api/client'
 import { formatDate } from '../../lib/format'
 import { initials, roleTitle } from '../../components/layout/AccountMenu'
@@ -132,7 +133,110 @@ export function Profile() {
           </button>
         </div>
       )}
+
+      {/* shown once the server has it */}
+      {user.admin?.twoStep !== undefined && (
+        <TwoStepCard
+          on={user.admin.twoStep}
+          onChanged={async (on) => {
+            await refreshUser()
+            toast.success(on ? 'Two-step sign-in is on.' : 'Two-step sign-in is off.')
+          }}
+        />
+      )}
     </div>
+  )
+}
+
+/** Two-step sign-in: a code by email after the password. A code must reach this admin's email before it is switched on. */
+function TwoStepCard({ on, onChanged }: { on: boolean; onChanged: (on: boolean) => Promise<void> }) {
+  const [step, setStep] = useState<TwoStep | null>(null)
+  const [asking, setAsking] = useState(false)
+  const [value, setValue] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  function close() {
+    setStep(null)
+    setAsking(false)
+    setValue('')
+    setError(null)
+  }
+
+  async function run(work: () => Promise<void>) {
+    setBusy(true)
+    setError(null)
+    try {
+      await work()
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Could not do that. Please try again.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const start = () =>
+    run(async () => {
+      setStep(await startTwoStep())
+      setValue('')
+    })
+  const save = () =>
+    run(async () => {
+      if (step) await confirmTwoStep(step.challenge, value)
+      else await turnOffTwoStep(value)
+      close()
+      await onChanged(Boolean(step))
+    })
+
+  const open = step || asking
+  return (
+    <section className="flex flex-col gap-4 rounded-xl border border-card-border-alt bg-white p-6">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p className="text-sm font-semibold text-heading">
+            Two-step sign-in <span className={`ml-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${on ? 'bg-green-100 text-green-800' : 'bg-search-bg text-muted'}`}>{on ? 'On' : 'Off'}</span>
+          </p>
+          <p className="text-[13px] text-body">After your password, enter a code sent to your email. Someone who learns your password still cannot get in.</p>
+        </div>
+        {!open && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={on ? () => setAsking(true) : start}
+            className={`flex shrink-0 items-center gap-2 rounded-lg px-4 py-2.5 text-[13px] font-semibold disabled:opacity-60 ${on ? 'border border-header-border text-heading hover:bg-search-bg' : 'bg-orange text-white hover:opacity-90'}`}
+          >
+            {busy && <Loader2 size={14} className="animate-spin" />}
+            {on ? 'Turn off' : 'Turn on'}
+          </button>
+        )}
+      </div>
+      {open && (
+        <>
+          <Field label={step ? `The 6-digit code sent to ${step.email}` : 'Current password'}>
+            {step ? (
+              <input value={value} onChange={(e) => setValue(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" className={inputClass} />
+            ) : (
+              <PasswordInput value={value} onChange={setValue} autoComplete="current-password" />
+            )}
+          </Field>
+          <div className="flex justify-end gap-3">
+            <button type="button" onClick={close} disabled={busy} className="rounded-lg border border-header-border px-5 py-2.5 text-[13px] font-semibold text-heading hover:bg-search-bg">
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={save}
+              disabled={busy || (step ? value.length !== 6 : !value)}
+              className="flex items-center gap-2 rounded-lg bg-orange px-5 py-2.5 text-[13px] font-semibold text-white disabled:opacity-60"
+            >
+              {busy && <Loader2 size={14} className="animate-spin" />}
+              {step ? 'Turn on' : 'Turn off'}
+            </button>
+          </div>
+        </>
+      )}
+      {error && <p className="text-xs text-red-600">{error}</p>}
+    </section>
   )
 }
 
