@@ -9,6 +9,27 @@ const input = 'rounded-lg border border-card-border bg-white px-2.5 py-1.5 text-
 /** What a level is called: the top of the National team is the national level, the rest by the kind of body. */
 const levelName = (team: TeamKey, type: string) => (team === 'national' && type === 'Country' ? 'National' : type)
 
+/**
+ * How many people may hold it in each place: a whole number, or empty for no limit (a Member, say). The website shows a
+ * full designation with who holds it, and no one else can apply for it there.
+ */
+function SeatsInput({ value, onChange }: { value: number | null; onChange: (v: number | null) => void }) {
+  return (
+    <input
+      type="number"
+      min={1}
+      value={value ?? ''}
+      placeholder="∞ No limit"
+      onChange={(e) => {
+        const raw = e.target.value.trim()
+        onChange(raw === '' ? null : Math.max(1, Math.min(100_000, Math.floor(Number(raw) || 1))))
+      }}
+      title={value == null ? 'No limit: anyone may apply' : `${value} ${value === 1 ? 'person' : 'people'} in each place`}
+      className={`${input} w-full`}
+    />
+  )
+}
+
 const blank = (team: TeamKey): DesignationInput => ({
   name: '',
   teams: [team],
@@ -156,7 +177,7 @@ export function TeamDesignations({ team, teamName, designations, bodies, onChang
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-lg font-bold text-maroon">Designations in the {teamName}</h2>
-          <p className="text-[12.5px] text-body">What the website's application form offers. Set each one's fee and the levels it is open for.</p>
+          <p className="text-[12.5px] text-body">What the website's application form offers. Set each one's fee, how many people may hold it in each place (empty for no limit), and the levels it is open for.</p>
         </div>
         {!adding && (
           <button type="button" onClick={() => setAdding(blank(team))} className="flex items-center gap-1 rounded-lg bg-orange px-3.5 py-2 text-[13px] font-semibold text-white">
@@ -166,11 +187,12 @@ export function TeamDesignations({ team, teamName, designations, bodies, onChang
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[760px] text-left text-[13px]">
+        <table className="w-full min-w-[880px] text-left text-[13px]">
           <thead className="text-[11px] uppercase tracking-wide text-muted">
             <tr className="border-b border-card-border-alt">
               <th className="py-2 pr-3 font-semibold">Designation</th>
               <th className="w-[130px] py-2 pr-3 font-semibold">Fee (₹)</th>
+              <th className="w-[110px] py-2 pr-3 font-semibold" title="How many people may hold it in each place. Empty: no limit.">Seats per place</th>
               <th className="py-2 pr-3 font-semibold">Open for</th>
               <th className="w-[70px] py-2 pr-3 font-semibold">People</th>
               <th className="w-[60px] py-2 pr-3 font-semibold">On</th>
@@ -185,6 +207,9 @@ export function TeamDesignations({ team, teamName, designations, bodies, onChang
                 </td>
                 <td className="py-2.5 pr-3">
                   <input type="number" min={0} value={adding.fee} onChange={(e) => setAdding({ ...adding, fee: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} className={`${input} w-full`} />
+                </td>
+                <td className="py-2.5 pr-3">
+                  <SeatsInput value={adding.vacancies} onChange={(vacancies) => setAdding({ ...adding, vacancies })} />
                 </td>
                 <td className="py-2.5 pr-3">{levelChips(adding, (bodyTypes) => setAdding({ ...adding, bodyTypes }))}</td>
                 <td />
@@ -219,6 +244,9 @@ export function TeamDesignations({ team, teamName, designations, bodies, onChang
                   </td>
                   <td className={`py-2.5 pr-3 ${dim}`}>
                     <input type="number" min={0} value={f.fee} onChange={(e) => edit(d, { fee: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} className={`${input} w-full`} title={f.fee ? rupees(f.fee) : 'Free'} />
+                  </td>
+                  <td className={`py-2.5 pr-3 ${dim}`}>
+                    <SeatsInput value={f.vacancies} onChange={(vacancies) => edit(d, { vacancies })} />
                   </td>
                   <td className={`py-2.5 pr-3 ${dim}`}>{levelChips(f, (bodyTypes) => edit(d, { bodyTypes }))}</td>
                   <td className={`py-2.5 pr-3 text-body ${dim}`}>{d.holders ?? 0}</td>
