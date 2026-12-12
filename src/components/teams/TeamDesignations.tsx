@@ -27,10 +27,24 @@ const blank = (team: TeamKey): DesignationInput => ({
   isActive: true,
 })
 
-const asInput = (d: Designation): DesignationInput => {
-  const { id: _id, holders: _h, reportsToName: _r, ...rest } = d
-  return rest
-}
+/** Only the fields the server takes: it lists more (created and updated times...), and it refuses a save that sends them back. */
+const asInput = (d: Designation): DesignationInput => ({
+  name: d.name,
+  teams: d.teams,
+  bodyTypes: d.bodyTypes ?? [],
+  fee: d.fee ?? 0,
+  requiresApproval: d.requiresApproval ?? true,
+  vacancies: d.vacancies ?? null,
+  eligiblePlans: d.eligiblePlans ?? [],
+  responsibilities: d.responsibilities ?? null,
+  benefits: d.benefits ?? [],
+  validityMonths: d.validityMonths ?? null,
+  rank: d.rank ?? 100,
+  reportsTo: d.reportsTo ?? null,
+  requiredDocuments: d.requiredDocuments ?? [],
+  certificateEligible: d.certificateEligible ?? true,
+  isActive: d.isActive ?? true,
+})
 
 /**
  * The designations of one team, as the website's application form offers them: each with its fee, the levels it is open
