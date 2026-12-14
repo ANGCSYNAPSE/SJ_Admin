@@ -71,7 +71,8 @@ export function Value({ field, value }: { field: string; value: unknown }) {
   if (isHttpUrl(value)) {
     return (
       <a href={value} target="_blank" rel="noreferrer" className="break-all text-orange underline">
-        {value.includes('cloudinary') ? 'Open file' : value}
+        {/* an uploaded file (Cloudinary, or the AWS picture address after the move) */}
+        {/res\.cloudinary\.com|\/uploads\//.test(value) ? 'Open file' : value}
       </a>
     )
   }
