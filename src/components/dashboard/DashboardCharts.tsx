@@ -75,7 +75,7 @@ function dayRows(days: MoneyDay[], back: number): Row[] {
  * total (or that point's) and turn it off and on. `partial` says designation fees are not in the numbers yet.
  */
 export function MoneyChart({ days, partial }: { days: MoneyDay[]; partial?: boolean }) {
-  const [period, setPeriod] = useState<Period>('12')
+  const [period, setPeriod] = useState<Period>('month')
   const [off, setOff] = useState<SeriesKey[]>([])
   const [hover, setHover] = useState<number | null>(null)
   const { rows, before } = useMemo(() => {

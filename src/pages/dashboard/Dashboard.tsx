@@ -209,13 +209,13 @@ export function Dashboard() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:items-start">
         <div className="flex min-w-0 flex-col gap-6">
           {moneyDays ? <MoneyChart days={moneyDays} partial={!data.moneyDays} /> : <div className="h-[400px] animate-pulse rounded-[20px] bg-white/60" />}
-          <SignupsChart data={donationTrends} />
           <PlatformTable metrics={metrics} groups={GROUPS} />
         </div>
         <div className="flex min-w-0 flex-col gap-6">
           <AttentionList items={waiting} />
           <TeamsRing teams={platform?.teams ?? null} />
           <ActivityCard site={activity} team={platform?.recent ?? []} />
+          <SignupsChart data={donationTrends} />
         </div>
       </div>
     </div>
