@@ -105,7 +105,7 @@ function Upload({ value, onChange, text }: { value: string | null | undefined; o
   async function upload(file: File) {
     setBusy(true)
     try {
-      onChange((await uploadFile(file)).url)
+      onChange((await uploadFile(file, 'certificates')).url)
     } catch (err) {
       toast.error(apiErrorMessage(err, 'The upload did not work.'))
     } finally {

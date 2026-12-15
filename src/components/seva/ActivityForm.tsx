@@ -34,7 +34,7 @@ export function ActivityForm({ activity, onClose, onSaved }: { activity: SevaAct
   async function upload(file: File) {
     setUploading(true)
     try {
-      set({ imageUrl: (await uploadFile(file)).url })
+      set({ imageUrl: (await uploadFile(file, 'seva')).url })
     } catch (err) {
       toast.error(apiErrorMessage(err, 'The upload did not work.'))
     } finally {

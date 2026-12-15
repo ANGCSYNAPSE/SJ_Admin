@@ -162,7 +162,7 @@ export function AdForm() {
     setIsUploading(true)
     setError(null)
     try {
-      setImageUrl((await uploadFile(file)).url)
+      setImageUrl((await uploadFile(file, 'ads')).url)
     } catch (err) {
       setError(apiErrorMessage(err, 'Failed to upload the creative.'))
     } finally {

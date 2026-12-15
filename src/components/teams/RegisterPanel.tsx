@@ -320,7 +320,7 @@ export function RegisterPanel({
   async function upload(file: File) {
     setUploading(true)
     try {
-      setPhotoUrl((await uploadFile(file)).url)
+      setPhotoUrl((await uploadFile(file, 'team')).url)
     } catch (err) {
       toast.error(apiErrorMessage(err, 'Could not upload the photo.'))
     } finally {
