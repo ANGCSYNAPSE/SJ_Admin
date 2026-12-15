@@ -3,11 +3,11 @@
   "rewrites": [
     {
       "source": "/api/v1/:path*",
-      "destination": "https://ssj-backend-three.vercel.app/api/v1/:path*"
+      "destination": "https://api.shyamjagat.com/api/v1/:path*"
     },
     {
       "source": "/uploads/:path*",
-      "destination": "https://ssj-backend-three.vercel.app/uploads/:path*"
+      "destination": "https://api.shyamjagat.com/uploads/:path*"
     },
     {
       "source": "/(.*)",
