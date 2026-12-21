@@ -100,7 +100,7 @@ export function UserForm() {
     setIsUploading(true)
     setError(null)
     try {
-      const uploaded = await uploadFile(file)
+      const uploaded = await uploadFile(file, 'avatars')
       setAvatarUrl(uploaded.url)
     } catch (err) {
       setError(apiErrorMessage(err, 'Failed to upload photo.'))

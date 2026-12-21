@@ -197,7 +197,7 @@ export function EventForm() {
     setIsUploading(true)
     setError(null)
     try {
-      const uploaded = await uploadFile(file)
+      const uploaded = await uploadFile(file, 'events')
       setImage(uploaded.url)
     } catch (err) {
       setError(apiErrorMessage(err, 'Failed to upload image.'))
@@ -209,7 +209,7 @@ export function EventForm() {
   async function addGalleryFile(file: File) {
     setIsUploadingGallery(true)
     try {
-      const uploaded = await uploadFile(file)
+      const uploaded = await uploadFile(file, 'events')
       setGallery((prev) => [...prev, uploaded.url].slice(0, 30))
     } catch (err) {
       setError(apiErrorMessage(err, 'Failed to upload this picture.'))

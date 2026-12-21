@@ -80,7 +80,7 @@ export function BlogPostForm() {
     setIsUploading(true)
     setError(null)
     try {
-      const uploaded = await uploadFile(file)
+      const uploaded = await uploadFile(file, 'blog')
       setCoverImage(uploaded.url)
     } catch (err) {
       setError(apiErrorMessage(err, 'Failed to upload image.'))
