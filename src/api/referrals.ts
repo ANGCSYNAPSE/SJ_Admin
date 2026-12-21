@@ -14,7 +14,7 @@ export async function fetchReferralOverview() {
   return res.data.data
 }
 
-/** One person: their numbers, who is above them, and their whole ledger. */
+/** One person: their numbers, who is above them, and their own ledger entries (none from deeper levels, none reversed). */
 export async function fetchUserReferrals(userId: string) {
   const res = await api.get<ApiEnvelope<ReferralPersonDetail>>(`/admin/referrals/${userId}`)
   return res.data.data
