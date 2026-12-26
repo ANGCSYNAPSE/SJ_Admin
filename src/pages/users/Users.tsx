@@ -491,6 +491,11 @@ export function Users() {
                 <Avatar name={u.fullName} url={u.avatarUrl} />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-heading">{u.fullName}</p>
+                  {u.membershipId && (
+                    <p className="truncate text-[11px] font-semibold text-maroon" title="Membership ID">
+                      <span className="font-mono tracking-wide">{u.membershipId}</span>
+                    </p>
+                  )}
                   {referrals.get(u.id) && (
                     <p className="truncate text-[11px] text-muted">
                       <span className="font-mono tracking-wide">{referrals.get(u.id)!.code}</span> · {referrals.get(u.id)!.points.toLocaleString('en-IN')} points

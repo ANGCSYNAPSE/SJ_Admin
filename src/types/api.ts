@@ -16,6 +16,8 @@ export interface AdminUser {
   avatarUrl?: string | null
   lastLoginAt?: string | null
   createdAt: string
+  /** As on their card: "SJ-2026-00042" (SJ-0001 for the main account). Missing from an older server. */
+  membershipId?: string | null
   /** The registration fee is paid: a Devotee in full. Missing from an older server. */
   isDevotee?: boolean
   /** Their posts in the teams, their art, and the like: not roles. */

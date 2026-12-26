@@ -42,9 +42,10 @@ function csvCell(value: string) {
 }
 
 export function usersToCsv(users: AdminUser[]): string {
-  const header = ['Name', 'Email', 'Phone', 'Role', 'Standing', 'Tags', 'Joined', 'Last Active', 'Status']
+  const header = ['Name', 'Membership ID', 'Email', 'Phone', 'Role', 'Standing', 'Tags', 'Joined', 'Last Active', 'Status']
   const rows = users.map((u) => [
     u.fullName,
+    u.membershipId ?? '',
     u.email,
     u.mobile,
     roleLabel[u.role],
