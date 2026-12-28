@@ -19,6 +19,7 @@ import { VerificationBadges } from '../../components/verification/VerificationBa
 import { Loader } from '../../components/ui/Loader'
 import { useToast } from '../../components/ui/Toast'
 import { UserReferralCard } from '../../components/referrals/UserReferralCard'
+import { Pager, pageOf } from '../../components/ui/Pager'
 import type { AdminUser, RegistrationDetail, RegistrationType, SentNotification } from '../../types/api'
 
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`
@@ -105,6 +106,7 @@ export function UserDetail() {
   const [user, setUser] = useState<AdminUser | null>(null)
   const [file, setFile] = useState<VerificationDetail | null>(null)
   const [sent, setSent] = useState<SentNotification[]>([])
+  const [sentPage, setSentPage] = useState(1)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [messaging, setMessaging] = useState(false)
@@ -288,7 +290,7 @@ export function UserDetail() {
               <p className="text-sm text-body">Nothing has been sent to this person yet.</p>
             ) : (
               <ul className="flex flex-col divide-y divide-card-border-alt">
-                {sent.slice(0, 10).map((n) => (
+                {pageOf(sent, sentPage, 10).map((n) => (
                   <li key={n.id} className="py-2.5 text-sm">
                     <div className="flex items-start justify-between gap-3">
                       <p className="font-semibold text-heading">{n.title ?? 'Message'}</p>
@@ -300,6 +302,7 @@ export function UserDetail() {
                 ))}
               </ul>
             )}
+            <Pager page={sentPage} size={10} total={sent.length} onPage={setSentPage} noun="notifications" />
           </Card>
         </div>
 

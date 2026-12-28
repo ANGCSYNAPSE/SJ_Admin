@@ -113,10 +113,7 @@ export function Verification() {
   return (
     <div className="flex flex-col gap-5">
       <p className="max-w-3xl text-[13px] text-body">
-        Only people who applied for something are listed here: a registration as an artist, musician, dancer, temple, dharamshala or mandal, or
-        a request to help at an event as a volunteer or artist. Ordinary users need no check. Every account has three marks: <b>email</b> (they
-        entered the code we emailed), <b>phone</b> (SMS code) and <b>admin</b> (you checked their details). Only you can give the admin mark.
-        Verifying tells the person in their notification bell.
+        Only people who applied for something (a role, or to help at an event). Three marks: <b>email</b>, <b>phone</b> and <b>admin</b> (you checked them).
       </p>
 
       <div className="flex gap-1 overflow-x-auto border-b border-card-border-alt">

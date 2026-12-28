@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, CalendarDays } from 'lucide-react'
-import { Combobox } from '../ui/Combobox'
+import { ArrowUpRight } from 'lucide-react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { DonationTrendPoint } from '../../types/api'
 import { ChartCard, CountUp, PALETTE, Segmented, TooltipBox, inr, shortInr } from './chartKit'
+import { RangePicker, defaultCustom, rangeOf, type Custom, type Period, type Slot } from './chartRange'
 
 const RANGES: [number, string][] = [
   [3, '3M'],
@@ -20,14 +20,6 @@ const SERIES: { key: SeriesKey; label: string; color: string }[] = [
   { key: 'membership', label: 'Membership', color: '#3b82f6' },
   { key: 'registration', label: 'Registration', color: '#a855f7' },
 ]
-type Period = 'month' | '3' | '6' | '12'
-const PERIODS: [Period, string][] = [
-  ['month', 'This month'],
-  ['3', 'Last 3 months'],
-  ['6', 'Last 6 months'],
-  ['12', 'Last 12 months'],
-]
-const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /** Money received on one day (India time), by kind. */
 export interface MoneyDay {
@@ -38,32 +30,14 @@ export interface MoneyDay {
 }
 type Row = { label: string; full: string } & Record<SeriesKey, number>
 
-const pad = (n: number) => String(n).padStart(2, '0')
-const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`
-function add(row: Row, day: MoneyDay) {
-  for (const s of SERIES) row[s.key] += day[s.key]
-}
-/** The last `count` months, oldest first, zero-filled. */
-function monthRows(days: MoneyDay[], count: number): Row[] {
-  const now = new Date()
-  return Array.from({ length: count }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - (count - 1 - i), 1)
-    const key = keyOf(d)
-    const row: Row = { label: MONTH[d.getMonth()], full: `${MONTH[d.getMonth()]} ${d.getFullYear()}`, seva: 0, membership: 0, registration: 0 }
-    for (const day of days) if (day.date.startsWith(key)) add(row, day)
-    return row
-  })
-}
-/** Day by day for this month (up to today), or for an earlier one (`back` months ago) up to the same day. */
-function dayRows(days: MoneyDay[], back: number): Row[] {
-  const now = new Date()
-  const first = new Date(now.getFullYear(), now.getMonth() - back, 1)
-  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
-  const key = keyOf(first)
-  return Array.from({ length: Math.min(now.getDate(), last) }, (_, i) => {
-    const date = `${key}-${pad(i + 1)}`
-    const row: Row = { label: String(i + 1), full: `${i + 1} ${MONTH[first.getMonth()]} ${first.getFullYear()}`, seva: 0, membership: 0, registration: 0 }
-    for (const day of days) if (day.date === date) add(row, day)
+/** Each chart point's money, added up from the days it covers. */
+function moneyRows(index: Map<string, MoneyDay>, slots: Slot[]): Row[] {
+  return slots.map((slot) => {
+    const row: Row = { label: slot.label, full: slot.full, seva: 0, membership: 0, registration: 0 }
+    for (const key of slot.days) {
+      const day = index.get(key)
+      if (day) for (const s of SERIES) row[s.key] += day[s.key]
+    }
     return row
   })
 }
@@ -75,37 +49,34 @@ function dayRows(days: MoneyDay[], back: number): Row[] {
  * total (or that point's) and turn it off and on. `partial` says designation fees are not in the numbers yet.
  */
 export function MoneyChart({ days, partial }: { days: MoneyDay[]; partial?: boolean }) {
-  const [period, setPeriod] = useState<Period>('month')
+  const [period, setPeriod] = useState<Period>('day')
+  const [custom, setCustom] = useState<Custom>(defaultCustom)
   const [off, setOff] = useState<SeriesKey[]>([])
   const [hover, setHover] = useState<number | null>(null)
-  const { rows, before } = useMemo(() => {
-    if (period === 'month') return { rows: dayRows(days, 0), before: dayRows(days, 1) }
-    const n = Number(period)
-    const all = monthRows(days, n * 2)
-    return { rows: all.slice(n), before: all.slice(0, n) }
-  }, [days, period])
+  const index = useMemo(() => new Map(days.map((d) => [d.date, d])), [days])
+  const { rows, head, before, title, versus } = useMemo(() => {
+    const range = rangeOf(period, custom)
+    return { rows: moneyRows(index, range.slots), head: moneyRows(index, range.head), before: moneyRows(index, range.before), title: range.title, versus: range.versus }
+  }, [index, period, custom])
   const on = SERIES.filter((s) => !off.includes(s.key))
   const sum = (r: Row) => on.reduce((n, s) => n + r[s.key], 0)
-  const total = rows.reduce((n, r) => n + sum(r), 0)
+  const total = head.reduce((n, r) => n + sum(r), 0)
   const earlier = before.reduce((n, r) => n + sum(r), 0)
   const change = earlier ? (total - earlier) / earlier : null
   const focus = hover !== null ? (rows[hover] ?? null) : null
-  const tile = (key: SeriesKey) => (focus ? focus[key] : rows.reduce((n, r) => n + r[key], 0))
+  const tile = (key: SeriesKey) => (focus ? focus[key] : head.reduce((n, r) => n + r[key], 0))
   const empty = rows.every((r) => SERIES.every((s) => r[s.key] === 0))
-  const versus = period === 'month' ? 'the same days last month' : `the ${period} months before`
 
   return (
     <section className="sj-rise flex min-w-0 flex-col gap-3 rounded-[20px] border border-card-border-alt bg-[#f7f5f2] p-4 shadow-[0_1px_1px_rgba(0,0,0,0.04),0_10px_30px_rgba(107,31,31,0.06)] sm:p-5" style={{ animationDelay: '80ms' }}>
       <div className="flex flex-wrap items-start justify-between gap-3 px-1">
         <div>
-          <p className="text-[13px] font-medium text-body">Money received</p>
+          <p className="text-[13px] font-medium text-body">Money received · <span className="text-muted">{focus ? focus.full : title}</span></p>
           <p className="mt-0.5 flex flex-wrap items-center gap-2">
             <span className="text-[28px] leading-tight font-semibold tracking-tight text-heading">
               <CountUp value={focus ? sum(focus) : total} format={inr} />
             </span>
-            {focus ? (
-              <span className="rounded-md bg-white px-2 py-0.5 text-[12px] font-semibold text-body">{focus.full}</span>
-            ) : (
+            {focus ? null : (
               change !== null && (
                 <span title={`Against ${versus}`} className={`rounded-md px-2 py-0.5 text-[12px] font-semibold ${change >= 0 ? 'bg-[#d9f99d] text-[#3f6212]' : 'bg-red-100 text-red-700'}`}>
                   {change >= 0 ? '+' : ''}
@@ -116,18 +87,17 @@ export function MoneyChart({ days, partial }: { days: MoneyDay[]; partial?: bool
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Combobox
-            aria-label="How far back"
-            value={period}
-            onChange={(v) => {
-              setPeriod(v as Period)
+          <RangePicker
+            period={period}
+            custom={custom}
+            onPeriod={(p) => {
+              setPeriod(p)
               setHover(null)
             }}
-            options={PERIODS.map(([value, label]) => ({ value, label }))}
-            searchable={false}
-            size="sm"
-            icon={<CalendarDays size={14} />}
-            className="w-[168px]"
+            onCustom={(c) => {
+              setCustom(c)
+              setHover(null)
+            }}
           />
           <Link to="/payments" aria-label="Open payments" title="Open payments" className="flex size-8 items-center justify-center rounded-xl border border-card-border-alt bg-white text-body shadow-sm transition-colors hover:bg-orange hover:text-white">
             <ArrowUpRight size={15} />
@@ -152,7 +122,7 @@ export function MoneyChart({ days, partial }: { days: MoneyDay[]; partial?: bool
               ))}
             </defs>
             <CartesianGrid vertical={false} stroke="#e5e0d8" strokeDasharray="4 4" />
-            <XAxis dataKey="label" tickLine={false} axisLine={false} tick={axis} dy={8} interval={period === 'month' ? 'preserveStartEnd' : 0} minTickGap={8} padding={{ left: 4, right: 4 }} />
+            <XAxis dataKey="label" tickLine={false} axisLine={false} tick={axis} dy={8} interval={rows.length > 12 ? 'preserveStartEnd' : 0} minTickGap={12} padding={{ left: 4, right: 4 }} />
             <YAxis tickLine={false} axisLine={false} tick={axis} width={48} tickFormatter={(v: number) => shortInr(v)} domain={[0, (max: number) => Math.max(max, 100)]} allowDecimals={false} />
             <Tooltip cursor={{ stroke: '#b9ada0', strokeDasharray: '4 4' }} content={() => null} />
             {on.map((s) => (
@@ -206,7 +176,96 @@ export function MoneyChart({ days, partial }: { days: MoneyDay[]; partial?: bool
  * New accounts month by month as bars; the bar under the pointer is outlined and the headline counts to it. Hidden when
  * the server does not send sign-ups.
  */
-export function SignupsChart({ data }: { data: DonationTrendPoint[] }) {
+export function SignupsChart({ data, days }: { data: DonationTrendPoint[]; /** new accounts per day; an older server sends none */ days?: SignupDay[] | null }) {
+  if (days) return <DailySignups days={days} />
+  return <MonthlySignups data={data} />
+}
+
+/** New accounts on one day (India time). */
+export interface SignupDay {
+  date: string
+  count: number
+}
+
+/** New accounts as bars for the time chosen (daily by default), with the change against the time before. */
+function DailySignups({ days }: { days: SignupDay[] }) {
+  const [hover, setHover] = useState<number | null>(null)
+  const [period, setPeriod] = useState<Period>('day')
+  const [custom, setCustom] = useState<Custom>(defaultCustom)
+  const index = useMemo(() => new Map(days.map((d) => [d.date, d.count])), [days])
+  const { rows, total, earlier, title, versus } = useMemo(() => {
+    const range = rangeOf(period, custom)
+    const count = (slots: Slot[]) => slots.map((slot) => ({ label: slot.label, full: slot.full, value: slot.days.reduce((n, k) => n + (index.get(k) ?? 0), 0) }))
+    const add = (rs: { value: number }[]) => rs.reduce((n, r) => n + r.value, 0)
+    return { rows: count(range.slots), total: add(count(range.head)), earlier: add(count(range.before)), title: range.title, versus: range.versus }
+  }, [index, period, custom])
+  const focus = hover !== null ? rows[hover] : null
+  const last = rows.length - 1
+  const change = earlier ? (total - earlier) / earlier : null
+  return (
+    <ChartCard
+      title="New sign-ups"
+      sub="Accounts made on the website"
+      delay={160}
+      action={
+        <RangePicker
+          period={period}
+          custom={custom}
+          onPeriod={(p) => {
+            setPeriod(p)
+            setHover(null)
+          }}
+          onCustom={(c) => {
+            setCustom(c)
+            setHover(null)
+          }}
+        />
+      }
+    >
+      <div>
+        <p className="flex items-center gap-2 text-[28px] font-bold leading-none tracking-tight text-heading">
+          <CountUp value={focus ? focus.value : total} format={(n) => n.toLocaleString('en-IN')} />
+          {!focus && change !== null && (
+            <span title={`Against ${versus}`} className={`rounded-md px-2 py-0.5 text-[12px] font-semibold ${change >= 0 ? 'bg-[#d9f99d] text-[#3f6212]' : 'bg-red-100 text-red-700'}`}>
+              {change >= 0 ? '+' : ''}
+              {(change * 100).toFixed(0)}%
+            </span>
+          )}
+        </p>
+        <p className="mt-1 text-[12px] text-muted">{focus ? focus.full : title}</p>
+      </div>
+      <div className="h-[170px]">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={rows}
+            margin={{ top: 6, right: 0, left: -24, bottom: 0 }}
+            onMouseMove={(state) => setHover(state?.activeTooltipIndex != null ? Number(state.activeTooltipIndex) : null)}
+            onMouseLeave={() => setHover(null)}
+          >
+            <defs>
+              <linearGradient id="bar-on-daily" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#ffb347" />
+                <stop offset="100%" stopColor={PALETTE.saffron} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} stroke="#f1e8dc" strokeDasharray="3 4" />
+            <XAxis dataKey="label" tickLine={false} axisLine={false} tick={axis} dy={6} interval={rows.length > 12 ? 'preserveStartEnd' : 0} minTickGap={12} />
+            <YAxis tickLine={false} axisLine={false} tick={axis} allowDecimals={false} width={40} domain={[0, (max: number) => Math.max(max, 4)]} />
+            <Tooltip cursor={false} content={({ active, payload }) => (active && payload?.length ? <TooltipBox title={String((payload[0].payload as { full?: string }).full ?? '')} rows={[{ label: 'Sign-ups', value: String(payload[0].value ?? 0), color: PALETTE.saffron }]} /> : null)} />
+            <Bar dataKey="value" radius={[6, 6, 2, 2]} maxBarSize={30} minPointSize={2} animationDuration={800}>
+              {rows.map((_, i) => (
+                <Cell key={i} fill={hover === i || (hover === null && i === last) ? 'url(#bar-on-daily)' : '#ead9c6'} stroke={hover === i ? PALETTE.maroon : 'none'} strokeWidth={hover === i ? 1.5 : 0} />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </ChartCard>
+  )
+}
+
+/** Before the server sends sign-ups by day: month by month. */
+function MonthlySignups({ data }: { data: DonationTrendPoint[] }) {
   const [hover, setHover] = useState<number | null>(null)
   const [months, setMonths] = useState(6)
   if (!data.some((d) => d.signups !== undefined)) return null

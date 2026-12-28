@@ -60,7 +60,7 @@ export function Referrals() {
       label: 'Successful referrals',
       value: data.totals.referrals,
       icon: Users,
-      tip: 'Everyone who registered with someone’s referral code and still has an account. People who joined without a code are not counted here.',
+      tip: 'People who joined with a referral code.',
     },
     {
       label: 'Points given',
@@ -80,7 +80,7 @@ export function Referrals() {
             label: 'Largest network',
             value: Math.max(0, ...data.people.filter((p) => !p.isMain).map((p) => p.network ?? 0)),
             icon: Network,
-            tip: 'The most people below any one devotee, at every level (not counting the main account, which has everyone below it).',
+            tip: 'The biggest network of any one devotee.',
           },
         ]
       : []),
@@ -142,9 +142,7 @@ export function Referrals() {
       {tab === 'tree' && (
         <section className="rounded-xl border border-card-border-alt bg-white p-5">
           <p className="mb-4 text-[13px] text-body">
-            The main account is at the top: everyone is somewhere below it. People who joined without a referral code, and people an
-            admin added, sit directly under it; everyone else is under the person whose code they used. Press “Show” on a card to
-            open the people below it, and a name to open that person.
+            Everyone sits under the person whose code they used. Press “Show” to open a branch.
           </p>
           <ReferralTree />
         </section>

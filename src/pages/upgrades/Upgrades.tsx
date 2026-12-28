@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowUp, Check, Crown, Loader2, Plus, Wallet, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Crown, Eye, EyeOff, Loader2, Mail, MessageCircle, Phone, Plus, Wallet, X } from 'lucide-react'
 import { apiErrorMessage } from '../../api/client'
-import { DEFAULT_LEVELS, acceptUpgrade, approveUpgrade, declineUpgrade, fetchLevels, fetchUpgrades, recordUpgradePayment, saveLevels, type MemberLevel, type UpgradeApplication, type UpgradeList, type UpgradeRow, type UpgradeStatus } from '../../api/upgrades'
+import { DEFAULT_LEVELS, acceptUpgrade, approveUpgrade, declineUpgrade, reviewUpgrade, fetchLevels, fetchUpgrades, recordUpgradePayment, saveLevels, type MemberLevel, type UpgradeApplication, type UpgradeList, type UpgradeRow, type UpgradeStatus } from '../../api/upgrades'
 import { formatDateTime } from '../../lib/format'
 import { Loader } from '../../components/ui/Loader'
 import { useToast } from '../../components/ui/Toast'
@@ -18,6 +18,14 @@ const STATUS: Record<UpgradeStatus, { label: string; style: string }> = {
   rejected: { label: 'Declined', style: 'bg-red-50 text-red-700' },
   cancelled: { label: 'Cancelled', style: 'bg-[#eef0f3] text-[#4b5563]' },
 }
+/** A phone number as WhatsApp wants it: digits only, with India's 91 in front of a 10-digit number. */
+const waNumber = (mobile: string) => {
+  const digits = mobile.replace(/\D/g, '').replace(/^0+/, '')
+  return digits.length === 10 ? `91${digits}` : digits
+}
+const postOf = (r: UpgradeRow) => `${r.designation && r.designation !== 'Member' ? `${r.designation}, ` : ''}${r.levelName}${r.area ? ` (${r.area})` : ''}`
+const waText = (r: UpgradeRow) => `Jai Shri Shyam ${r.user.name} ji. This is the Shyam Jagat Foundation team, about your Join Team request to serve as ${postOf(r)}.`
+
 const TABS: [UpgradeStatus | 'all', string][] = [
   ['requested', 'New requests'],
   ['pending_payment', 'Waiting for the fee'],
@@ -66,9 +74,12 @@ export function Upgrades({ embedded = false }: { /** shown inside Teams → Memb
     }
   }
 
-  async function act(row: UpgradeRow, kind: 'approve' | 'decline' | 'record') {
+  async function act(row: UpgradeRow, kind: 'approve' | 'decline' | 'record' | 'review') {
     let work: () => Promise<string | undefined>
-    if (kind === 'approve') {
+    if (kind === 'review') {
+      const on = !row.underReviewAt
+      work = () => reviewUpgrade(row.id, on)
+    } else if (kind === 'approve') {
       if (!window.confirm(`Approve ${row.user.name} as ${row.levelName}${row.area ? ` (${row.area})` : ''}? Their level changes now and they are told.`)) return
       work = () => approveUpgrade(row.id)
     } else if (kind === 'decline') {
@@ -92,9 +103,7 @@ export function Upgrades({ embedded = false }: { /** shown inside Teams → Memb
           <Crown size={22} className="text-orange" /> Membership upgrades
         </h1>
         <p className="text-[13px] text-body">
-          Everyone joins as a devotee. Devotees ask to serve at a place (National, State, District … Village) as President, Vice President,
-          General Secretary, Secretary, Treasurer, Member or another post. Approve a new request and set its fee: they then pay it (points can pay part of
-          it) and the upgrade is done. Declining gives back anything paid.
+          Approve a request and set its fee; they pay and join the team. Declining refunds anything paid.
         </p>
       </div>}
 
@@ -154,8 +163,29 @@ export function Upgrades({ embedded = false }: { /** shown inside Teams → Memb
                       <Link to={`/users/${r.user.id}`} className="font-semibold text-heading hover:underline">
                         {r.user.name}
                       </Link>
-                      <span className="block text-[11px] text-muted">{r.user.mobile} · {r.user.email}</span>
-                      <span className="block text-[11px] text-muted">Asked {formatDateTime(r.createdAt)}</span>
+                      <span className="mt-1 flex flex-col items-start gap-1">
+                        {r.user.mobile && (
+                          <a href={`tel:${r.user.mobile}`} className="inline-flex items-center gap-1 rounded-md bg-[#e8f0ff] px-1.5 py-0.5 font-mono text-[12px] font-bold tracking-wide text-[#1d4ed8] hover:underline">
+                            <Phone size={11} /> {r.user.mobile}
+                          </a>
+                        )}
+                        {r.user.email && (
+                          <a href={`mailto:${r.user.email}`} className="inline-flex max-w-[240px] items-center gap-1 truncate rounded-md bg-[#fff1d8] px-1.5 py-0.5 text-[12px] font-semibold text-[#b45309] hover:underline">
+                            <Mail size={11} className="shrink-0" /> <span className="truncate">{r.user.email}</span>
+                          </a>
+                        )}
+                      </span>
+                      {r.user.mobile && (
+                        <span className="mt-1.5 flex gap-1.5">
+                          <a href={`tel:${r.user.mobile}`} title={`Call ${r.user.name}`} className="inline-flex items-center gap-1 rounded-lg border border-[#bfd3ff] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#1d4ed8] hover:bg-[#e8f0ff]">
+                            <Phone size={12} /> Call
+                          </a>
+                          <a href={`https://wa.me/${waNumber(r.user.mobile)}?text=${encodeURIComponent(waText(r))}`} target="_blank" rel="noreferrer" title={`Message ${r.user.name} on WhatsApp`} className="inline-flex items-center gap-1 rounded-lg bg-[#25d366] px-2.5 py-1 text-[11.5px] font-semibold text-white hover:bg-[#1ebe5a]">
+                            <MessageCircle size={12} /> WhatsApp
+                          </a>
+                        </span>
+                      )}
+                      <span className="mt-1 block text-[11px] text-muted">Asked {formatDateTime(r.createdAt)}</span>
                     </td>
                     <td className="px-4 py-3">
                       {r.designation && <span className="mb-0.5 inline-block rounded bg-maroon/10 px-1.5 py-0.5 text-[11px] font-bold text-maroon">{r.designation}</span>}
@@ -193,7 +223,14 @@ export function Upgrades({ embedded = false }: { /** shown inside Teams → Memb
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`whitespace-nowrap rounded px-2 py-0.5 text-[11px] font-bold ${STATUS[r.status].style}`}>{STATUS[r.status].label}</span>
+                      {r.status === 'requested' && r.underReviewAt ? (
+                        <>
+                          <span className="whitespace-nowrap rounded bg-[#f3e8ff] px-2 py-0.5 text-[11px] font-bold text-[#7e22ce]">Under review</span>
+                          <span className="mt-1 block text-[11px] text-muted">Since {formatDateTime(r.underReviewAt)}</span>
+                        </>
+                      ) : (
+                        <span className={`whitespace-nowrap rounded px-2 py-0.5 text-[11px] font-bold ${STATUS[r.status].style}`}>{STATUS[r.status].label}</span>
+                      )}
                       {r.decidedBy && <span className="mt-1 block text-[11px] text-muted">By {r.decidedBy}</span>}
                       {r.adminNote && <span className="block max-w-[220px] text-[11px] text-muted">{r.adminNote}</span>}
                       {r.failureReason && r.status === 'pending_payment' && <span className="block text-[11px] text-muted">{r.failureReason}</span>}
@@ -201,6 +238,17 @@ export function Upgrades({ embedded = false }: { /** shown inside Teams → Memb
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap justify-end gap-2">
                         {busy === r.id && <Loader2 size={16} className="animate-spin text-muted" />}
+                        {r.status === 'requested' && (
+                          <button
+                            type="button"
+                            disabled={busy !== null}
+                            onClick={() => act(r, 'review')}
+                            title={r.underReviewAt ? 'Take off the under review mark' : 'Tell them their request is being looked at'}
+                            className={`flex items-center gap-1 rounded-lg px-3 py-1.5 text-[12px] font-semibold disabled:opacity-50 ${r.underReviewAt ? 'border border-[#e9d5ff] text-[#7e22ce] hover:bg-[#faf5ff]' : 'bg-[#7e22ce] text-white hover:opacity-90'}`}
+                          >
+                            {r.underReviewAt ? <EyeOff size={13} /> : <Eye size={13} />} {r.underReviewAt ? 'Not under review' : 'Mark under review'}
+                          </button>
+                        )}
                         {r.status === 'requested' && (
                           <button type="button" disabled={busy !== null} onClick={() => setAccepting(r)} className="flex items-center gap-1 rounded-lg bg-success px-3 py-1.5 text-[12px] font-semibold text-white hover:opacity-90 disabled:opacity-50">
                             <Check size={13} /> Approve & set fee
@@ -386,9 +434,7 @@ export function LevelEditor() {
       <div>
         <h2 className="font-display text-lg font-bold text-maroon">Membership levels and prices</h2>
         <p className="text-[13px] text-body">
-          Biggest first. These prices are suggested when you approve a request (you set the actual fee then); what a member paid for
-          their current level is taken off when they ask for a bigger one. Points can pay part of the fee (see Referrals →
-          Rewards & redemption → “Membership upgrade”).
+          Suggested prices, biggest first. You set the final fee when approving.
         </p>
       </div>
       <div className="overflow-x-auto">
@@ -442,9 +488,7 @@ export function LevelEditor() {
       </div>
       {offline && (
         <p className="rounded-lg bg-[#fff9e6] px-3 py-2 text-[12px] text-[#8a6100]">
-          These are the starting levels and prices. The server could not be reached for member upgrades yet: once the backend
-          is updated and its database update (migration 068) has run, they are already in place there, and any change you make
-          here can be saved.
+          Starting levels and prices. Saving works once the backend is updated.
         </p>
       )}
       {outOfOrder && <p className="rounded-lg bg-[#fff9e6] px-3 py-2 text-[12px] text-[#8a6100]">A smaller level costs more than a bigger one above it. That is allowed, but check it is what you mean.</p>}

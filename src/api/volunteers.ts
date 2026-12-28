@@ -22,6 +22,8 @@ export interface VolunteerItem {
   adminNote: string | null
   createdAt: string
   reviewedAt: string | null
+  /** Who invited them: the friend whose referral code they gave at signup (a volunteer earns nobody points). */
+  invitedBy: { id: string; name: string; code?: string } | null
 }
 
 export interface VolunteerList {

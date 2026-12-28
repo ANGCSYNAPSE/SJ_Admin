@@ -623,7 +623,7 @@ export function EventForm() {
           </div>
           {audience.includes('team') && <EventTeamAudience value={audienceTeam} onChange={setAudienceTeam} />}
           <p className="text-[11px] text-muted">
-            Each person is told once, by a notification on the website. Volunteers and artists are invited to help when they are needed.
+            Each person gets one notification.
           </p>
         </div>
 

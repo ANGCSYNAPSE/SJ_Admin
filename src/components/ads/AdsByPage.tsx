@@ -185,8 +185,8 @@ export function AdsByPage({ ads, fill, onAdded, onChanged, onRemove }: { ads: Ad
   return (
     <div className="flex flex-col gap-4">
       <p className="text-[13px] text-body">
-        Each page shows the ads booked on it, as moving rows with no ad repeated on the same page.{' '}
-        {fill ? 'A page with only a few ads borrows others from your other pages (switch this off under “Ad rotation”).' : 'Pages show only their own ads.'}
+        Ads booked on each page.{' '}
+        {fill ? 'Pages with few ads borrow from others.' : 'Pages show only their own ads.'}
       </p>
       <div className="grid gap-4 xl:grid-cols-2">
         {AD_PAGES.map((page) => (

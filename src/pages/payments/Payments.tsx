@@ -611,8 +611,7 @@ function FeeAndRazorpay() {
           <h2 className="font-display text-lg font-bold text-maroon">Registration fee</h2>
         </div>
         <p className="text-[13px] text-body">
-          The fee is paid in one go when the minimum equals the total (₹1,100 now). A lower minimum lets people pay in parts. Changes apply to
-          the next payment; what devotees have already paid is never touched.
+          Set a lower minimum to let people pay in parts. Applies to new payments only.
         </p>
         <label className="text-xs font-semibold text-heading">
           Total fee (₹)
@@ -651,7 +650,7 @@ function FeeAndRazorpay() {
           <h2 className="font-display text-lg font-bold text-maroon">Razorpay connection</h2>
         </div>
         <p className="text-[13px] text-body">
-          Checks that the keys are set, whether they are test or live, and that Razorpay accepts them. It creates no order and shows no secret.
+          Checks the Razorpay keys. Nothing is charged.
         </p>
         <div>
           <button type="button" onClick={runCheck} disabled={checking} className="flex items-center gap-2 rounded-lg border border-header-border px-5 py-2.5 text-[13px] font-semibold text-heading hover:bg-search-bg disabled:opacity-60">

@@ -36,8 +36,7 @@ export function LanguagesPanel({ setup, onChanged }: { setup: CertificateSetup; 
         <div>
           <p className="text-lg font-semibold text-heading">Languages</p>
           <p className="text-[12px] text-muted">
-            A code (such as mr for Marathi or gu for Gujarati) and the name people see. Add the words for each type in the Types tab; a certificate offers a language once its type has words in it.
-            The drawing has Devanagari and Latin letters; other scripts use the reader&apos;s own fonts.
+            A code (e.g. mr for Marathi) and its name. Add each type&apos;s words in the Types tab.
           </p>
         </div>
         {list.map((l, i) => (

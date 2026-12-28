@@ -102,6 +102,8 @@ export interface DashboardPayload {
   activity: ActivityItem[]
   /** Money received day by day (India time) by kind, last 24 months. Missing from an older server. */
   moneyDays?: { date: string; seva: number; membership: number; registration: number }[] | null
+  /** New accounts day by day (India time), last 24 months; only days with sign-ups. Missing from an older server. */
+  signupDays?: { date: string; count: number }[] | null
 }
 
 export interface BlogCategory {
@@ -484,7 +486,7 @@ export interface ReferralMilestone {
   id?: string
   level: number
   name: string
-  /** A rank's metal ("silver") and step (3 first, then 2, then 1); none for a plain milestone. */
+  /** A rank ("gold"); the earlier ladder's ranks also had a step (3, 2, 1). None for a plain milestone. */
   tier?: string | null
   division?: number | null
   target: number
@@ -493,6 +495,8 @@ export interface ReferralMilestone {
   isActive: boolean
   /** How many people have reached it. */
   achieved?: number
+  /** A step of the earlier ladder (Bronze 3 … Arc 1), kept only as history now that the twenty ranks are in place. */
+  retired?: boolean
 }
 
 export interface LedgerEntry {

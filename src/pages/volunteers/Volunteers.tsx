@@ -175,6 +175,12 @@ export function Volunteers() {
                   <p className="text-[11px] text-muted">
                     {v.email} · {v.mobile}
                   </p>
+                  {v.invitedBy && (
+                    <p className="text-[11px] text-muted">
+                      Invited by <span className="font-semibold text-body">{v.invitedBy.name}</span>
+                      {v.invitedBy.code && ` (code ${v.invitedBy.code})`}
+                    </p>
+                  )}
                 </button>
                 <p className="w-40 shrink-0 pr-2 text-[13px] text-body">
                   {v.city}, {v.state}
@@ -234,6 +240,11 @@ export function Volunteers() {
                     <div>
                       <p className="text-[11px] font-bold uppercase text-muted">In their words</p>
                       <p className="mt-1">{v.about || 'Nothing added'}</p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-bold uppercase text-muted">Invited by</p>
+                      <p className="mt-1">{v.invitedBy ? `${v.invitedBy.name}${v.invitedBy.code ? ` (code ${v.invitedBy.code})` : ''}` : 'No referral code given'}</p>
+                      <p className="mt-0.5 text-[11px] text-muted">Volunteers are free accounts: they are not placed in the referral tree and earn nobody points.</p>
                     </div>
                     <p className="text-[11px] text-muted">
                       Registered {formatDate(v.createdAt)}

@@ -228,7 +228,7 @@ export function SevaCards() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3 rounded-xl border border-card-border-alt bg-white px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-[13px] text-body">
-          These are the names and amounts a devotee sees when giving seva. A change appears on the website within about a minute. Sevas already given keep the name on their receipts. The service cards on the “Our Initiatives” page have their own titles, which are not changed here.
+          Names and amounts devotees see when giving seva. Changes show within a minute.
         </p>
         <button type="button" onClick={() => setAdding(true)} className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg bg-orange px-4 py-2 text-[13px] font-semibold text-white hover:opacity-90 sm:self-auto">
           <Plus size={15} /> Add seva card

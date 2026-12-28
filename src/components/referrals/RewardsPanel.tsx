@@ -195,8 +195,7 @@ export function RewardsPanel() {
           <div>
             <h2 className="font-display text-lg font-bold text-maroon">Spending points</h2>
             <p className="text-[13px] text-body">
-              Devotees can use points for a discount when they pay. The server works the discount out every time; points are held while
-              the payment is open, spent only when it goes through, and given back if it fails, expires or is refunded.
+              Points give a discount at payment. They come back if the payment fails or is refunded.
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -260,8 +259,7 @@ export function RewardsPanel() {
           <div>
             <h2 className="font-display text-lg font-bold text-maroon">Give points back</h2>
             <p className="text-[13px] text-body">
-              Refunds made from this panel and from the Razorpay dashboard give points back by themselves. Use this for an order cancelled
-              some other way. It never gives back more than was spent on the order, however often it is used.
+              Refunds return points by themselves. Use this only for orders cancelled another way.
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-[160px_minmax(0,1fr)]">

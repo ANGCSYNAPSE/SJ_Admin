@@ -47,6 +47,8 @@ export interface UpgradeRow {
   application?: UpgradeApplication | null
   /** when the team approved it and set the fee (null = an old request paid before the team saw it) */
   acceptedAt: string | null
+  /** when the team marked the new request as under review (the person sees "Under review"); null = not marked */
+  underReviewAt?: string | null
   /** the fee to suggest: the level's price less what their current level cost */
   suggested: number
   level: string
@@ -96,5 +98,7 @@ export async function saveLevels(levels: MemberLevel[]) {
 export const acceptUpgrade = async (id: string, amount: number, note?: string, designation?: string) =>
   (await api.post<ApiEnvelope<UpgradeRow>>(`/admin/upgrades/${id}/accept`, { amount, ...(note ? { note } : {}), ...(designation ? { designation } : {}) })).data.message
 export const approveUpgrade = async (id: string, note?: string) => (await api.post<ApiEnvelope<UpgradeRow>>(`/admin/upgrades/${id}/approve`, note ? { note } : {})).data.message
+/** Marks a new request as under review (the person is told), or takes the mark off. */
+export const reviewUpgrade = async (id: string, underReview: boolean) => (await api.post<ApiEnvelope<UpgradeRow>>(`/admin/upgrades/${id}/review`, { underReview })).data.message
 export const declineUpgrade = async (id: string, reason: string) => (await api.post<ApiEnvelope<UpgradeRow>>(`/admin/upgrades/${id}/decline`, { reason })).data.message
 export const recordUpgradePayment = async (id: string, reference: string) => (await api.post<ApiEnvelope<UpgradeRow>>(`/admin/upgrades/${id}/record-payment`, { reference })).data.message

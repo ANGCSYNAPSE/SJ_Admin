@@ -7,6 +7,7 @@ import { canSee, navBottom, navGroups, navTop, type NavPage } from './navConfig'
 import { usePendingCounts } from './usePendingCounts'
 import type { PendingCounts } from '../../api/pending'
 import { CountBadge } from '../ui/CountBadge'
+import { SidebarResizer } from './SidebarResizer'
 
 const within = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`)
 
@@ -93,13 +94,14 @@ function Groups({ pathname, pending }: { pathname: string; pending: PendingCount
   )
 }
 
-export function Sidebar() {
+export function Sidebar({ width, onWidth }: { width: number; onWidth: (n: number) => void }) {
   const { logout } = useAuth()
   const pending = usePendingCounts()
   const { pathname } = useLocation()
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-sidebar-border bg-sidebar">
+    <aside className="fixed inset-y-0 left-0 z-40 flex flex-col border-r border-sidebar-border bg-sidebar" style={{ width }}>
+      <SidebarResizer width={width} onWidth={onWidth} />
       <div className="flex justify-center border-b border-sidebar-border px-5 py-2">
         <img src={brandLogo} alt="Shyam Jagat Foundation" className="h-24 w-28 object-cover" />
       </div>

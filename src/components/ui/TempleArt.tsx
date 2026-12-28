@@ -4,14 +4,14 @@
  * "page" is the faint version that sits behind every admin page. It is decoration only, and holds still for anyone who
  * asks their device for less motion.
  */
-export function TempleArt({ variant = 'page', className = '' }: { variant?: 'hero' | 'page'; className?: string }) {
+export function TempleArt({ variant = 'page', className = '', style }: { variant?: 'hero' | 'page'; className?: string; style?: React.CSSProperties }) {
   const hero = variant === 'hero'
   const line = hero ? 'rgba(244, 199, 125, 0.42)' : 'rgba(107, 31, 31, 0.10)'
   const fill = hero ? 'rgba(200, 98, 40, 0.30)' : 'rgba(232, 119, 34, 0.06)'
   const dot = hero ? 'rgba(255, 214, 140, 0.75)' : 'rgba(184, 134, 11, 0.35)'
   const petals = Array.from({ length: 12 }, (_, i) => i * 30)
   return (
-    <div aria-hidden className={`pointer-events-none overflow-hidden ${className}`}>
+    <div aria-hidden className={`pointer-events-none overflow-hidden ${className}`} style={style}>
       {/* the mandala */}
       <svg
         viewBox="-200 -200 400 400"

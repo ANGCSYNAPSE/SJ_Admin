@@ -24,6 +24,7 @@ import {
   SquarePen,
   Star,
   UserCheck,
+  UserPlus,
   Users,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -124,6 +125,16 @@ export function Dashboard() {
   const live = platform?.events?.live ?? 0
   const upcoming = platform?.events?.upcoming ?? stats.events.activeOrUpcoming
   const signups = donationTrends.some((d) => d.signups !== undefined) ? donationTrends.slice(-6).map((d) => d.signups ?? 0) : undefined
+  // new accounts today and on each of the last 7 days (this computer's days; the server counts India time)
+  const signupDays = data.signupDays ? new Map(data.signupDays.map((d) => [d.date, d.count])) : null
+  const dayKey = (back: number) => {
+    const d = new Date()
+    d.setDate(d.getDate() - back)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+  const joinedToday = signupDays?.get(dayKey(0)) ?? 0
+  const joinedYesterday = signupDays?.get(dayKey(1)) ?? 0
+  const week = signupDays ? Array.from({ length: 7 }, (_, i) => signupDays.get(dayKey(6 - i)) ?? 0) : undefined
   const firstOpen = waiting.find((m) => !m.money && (m.value ?? 0) > 0)
   const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -164,7 +175,19 @@ export function Dashboard() {
         </div>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className={`grid gap-4 sm:grid-cols-2 ${signupDays ? 'lg:grid-cols-3 2xl:grid-cols-5' : 'xl:grid-cols-4'}`}>
+        {signupDays && (
+          <KpiCard
+            label="Daily registrations"
+            value={joinedToday}
+            icon={UserPlus}
+            color="#2f9e6a"
+            to="/users"
+            trend={week}
+            chip={{ text: 'Today' }}
+            note={`${formatCount(joinedYesterday)} yesterday · ${formatCount((week ?? []).reduce((n, v) => n + v, 0))} in the last 7 days`}
+          />
+        )}
         <KpiCard
           label="Registered users"
           value={platform?.users ?? stats.users.total}
@@ -215,7 +238,7 @@ export function Dashboard() {
           <AttentionList items={waiting} />
           <TeamsRing teams={platform?.teams ?? null} />
           <ActivityCard site={activity} team={platform?.recent ?? []} />
-          <SignupsChart data={donationTrends} />
+          <SignupsChart data={donationTrends} days={data.signupDays} />
         </div>
       </div>
     </div>

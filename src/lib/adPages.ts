@@ -32,7 +32,6 @@ export const AD_PAGES: AdPage[] = [
   { value: 'Team Pages', label: 'Team pages', path: '/team', spots: 1, note: 'Each team page has one to three spots.' },
   { value: 'Contact Page', label: 'Contact Us', path: '/contact', spots: 1 },
   { value: 'Aarti & Darshan Page', label: 'Aarti & Darshan', path: '/aarti/darshan', spots: 1 },
-  { value: 'Registration Pages', label: 'Registration forms', path: '', spots: 2, note: 'The artist, dancer, musician and temple registration forms.' },
   { value: FOOTER_PAGE, label: 'Footer (bottom of every page)', path: '', spots: 1, note: 'Only ads booked here show in the footer.' },
 ]
 

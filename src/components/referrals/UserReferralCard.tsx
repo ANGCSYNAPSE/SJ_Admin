@@ -6,16 +6,21 @@ import { apiErrorMessage, resolveUploadUrl } from '../../api/client'
 import { formatDate } from '../../lib/format'
 import { typeLabel } from '../../lib/registrations'
 import type { ReferralSummary } from '../../types/api'
+import { Pager, pageOf } from '../ui/Pager'
 
-/** On a person's profile: their code and points, who invited them, and a short card for each person who used their code. */
+const PAGE_SIZE = 10
+
+/** On a person's profile: their code and points, who invited them, and a table of the people who used their code, page by page. */
 export function UserReferralCard({ userId }: { userId: string }) {
   const [data, setData] = useState<ReferralSummary | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [page, setPage] = useState(1)
 
   useEffect(() => {
     let cancelled = false
     setData(null)
     setError(null)
+    setPage(1)
     fetchUserReferrals(userId)
       .then((d) => !cancelled && setData(d))
       .catch((e) => !cancelled && setError(apiErrorMessage(e, 'Referral details could not be loaded. The backend needs its latest version and database update.')))
@@ -68,32 +73,53 @@ export function UserReferralCard({ userId }: { userId: string }) {
           {data.people.length === 0 ? (
             <p className="text-sm text-muted">Nobody has used this code yet.</p>
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {data.people.map((p) => {
-                const photo = resolveUploadUrl(p.photoUrl)
-                const kinds = [p.isVolunteer ? 'Volunteer' : null, ...p.types.map((t) => typeLabel[t])].filter(Boolean)
-                return (
-                  <li key={p.id}>
-                    <Link to={`/users/${p.id}`} className="flex items-center gap-3 rounded-lg border border-card-border bg-[#fffbf3] p-3 transition-colors hover:border-orange">
-                      {photo ? (
-                        <img src={photo} alt="" className="size-11 shrink-0 rounded-full object-cover" />
-                      ) : (
-                        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#fde9c8] font-display text-lg font-bold text-maroon">{p.name.trim().charAt(0).toUpperCase()}</span>
-                      )}
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1 text-sm font-semibold text-heading">
-                          <span className="truncate">{p.name}</span>
-                          {p.verified && <BadgeCheck size={14} className="shrink-0 text-green-600" aria-label="Verified" />}
-                        </span>
-                        <span className="block truncate text-[12px] text-body">{[kinds.join(', ') || 'Devotee', p.location].filter(Boolean).join(' · ')}</span>
-                        <span className="block text-[11px] text-muted">Joined {formatDate(p.joinedAt)}</span>
-                      </span>
-                      <span className="shrink-0 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-800">+{p.points}</span>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
+            <div>
+              <div className="overflow-x-auto rounded-lg border border-card-border-alt">
+                <table className="w-full min-w-[560px] text-left text-sm">
+                  <thead className="bg-[#fffbf3] text-[11px] uppercase tracking-wide text-[#666]">
+                    <tr>
+                      <th className="w-10 px-3 py-2.5 font-semibold">#</th>
+                      <th className="px-3 py-2.5 font-semibold">Person</th>
+                      <th className="px-3 py-2.5 font-semibold">Joined as</th>
+                      <th className="px-3 py-2.5 font-semibold">Location</th>
+                      <th className="px-3 py-2.5 font-semibold">Joined</th>
+                      <th className="px-3 py-2.5 text-right font-semibold">Points</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-card-border-alt">
+                    {pageOf(data.people, page, PAGE_SIZE).map((p, i) => {
+                      const photo = resolveUploadUrl(p.photoUrl)
+                      const kinds = [p.isVolunteer ? 'Volunteer' : null, ...p.types.map((t) => typeLabel[t])].filter(Boolean)
+                      return (
+                        <tr key={p.id} className="transition-colors hover:bg-[#fffbf3]">
+                          <td className="px-3 py-2.5 text-[12px] text-muted">{(page - 1) * PAGE_SIZE + i + 1}</td>
+                          <td className="px-3 py-2.5">
+                            <Link to={`/users/${p.id}`} className="flex min-w-0 items-center gap-2.5">
+                              {photo ? (
+                                <img src={photo} alt="" className="size-8 shrink-0 rounded-full object-cover" />
+                              ) : (
+                                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#fde9c8] font-display text-sm font-bold text-maroon">{p.name.trim().charAt(0).toUpperCase()}</span>
+                              )}
+                              <span className="flex min-w-0 items-center gap-1 font-semibold text-heading hover:text-orange">
+                                <span className="truncate">{p.name}</span>
+                                {p.verified && <BadgeCheck size={14} className="shrink-0 text-green-600" aria-label="Verified" />}
+                              </span>
+                            </Link>
+                          </td>
+                          <td className="px-3 py-2.5 text-[12.5px] text-body">{kinds.join(', ') || 'Devotee'}</td>
+                          <td className="px-3 py-2.5 text-[12.5px] text-body">{p.location || <span className="text-muted">-</span>}</td>
+                          <td className="whitespace-nowrap px-3 py-2.5 text-[12.5px] text-body">{formatDate(p.joinedAt)}</td>
+                          <td className="px-3 py-2.5 text-right">
+                            <span className="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-800">+{p.points}</span>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <Pager page={page} size={PAGE_SIZE} total={data.people.length} onPage={setPage} noun="people" />
+            </div>
           )}
           <a href={data.link} target="_blank" rel="noreferrer" className="flex w-fit items-center gap-1 text-[12px] font-semibold text-orange hover:underline">
             Their invite link <ExternalLink size={12} />

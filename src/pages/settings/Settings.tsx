@@ -347,7 +347,7 @@ export function Settings() {
             </button>
           </div>
           <p className="text-[12px] text-muted">
-            Use this if you signed in on a shared or lost device. Every sign-in of your account ends at once, here and elsewhere.
+            For a shared or lost device. Signs you out everywhere.
           </p>
         </Card>
       </div>

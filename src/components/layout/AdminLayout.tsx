@@ -1,33 +1,34 @@
 import { Outlet, useLocation } from 'react-router-dom'
 import { Header, type BreadcrumbItem } from './Header'
 import { Sidebar } from './Sidebar'
+import { useSidebarWidth } from './SidebarResizer'
 import { navItems } from './navConfig'
 import { TempleArt } from '../ui/TempleArt'
 
 const titleOverrides: Record<string, string> = {
-  '/': 'Devotional Ecosystem Overview',
-  '/blog-posts': 'Blog & Sacred Knowledge Management',
-  '/events': 'Devotional and Seva Events Coordinator',
-  '/users': 'Registered Devotees & User Directory',
-  '/advertisement': 'Advertisement Management',
-  '/registrations': 'Registrations: Artists, Temples, Dharamshalas & More',
-  '/payments': 'Payments: Registration Fee & Membership',
-  '/notifications': 'Notification Centre: Message Devotees',
-  '/verification': 'Account Verification: Email, Phone & Admin',
-  '/volunteers': 'Volunteers: Who Offered Their Time, and for Which Seva',
-  '/gallery': 'Gallery: Photos and Videos Waiting for Approval',
-  '/temples': 'Temples: Registrations & Review',
-  '/artists': 'Artists, Dancers & Musicians',
-  '/dharamshalas': 'Dharamshalas: Registrations & Review',
-  '/organisations': 'Mandals & Organisations: Registrations & Review',
-  '/contact-inquiries': 'Contact Inquiries: Messages from the Website',
-  '/referrals': 'Refer & Earn: Codes, Points and Who Invited Whom',
-  '/teams': 'Teams & Membership',
-  '/certificates': 'Certificates: Issue, Approve, Check and Design',
-  '/seva-activities': 'Seva Activities: Time Given, Verified and Rewarded',
-  '/roles': 'Admin Roles: Who May Do What',
-  '/donations': 'Sevas: Who Offered What, and What the Website Shows',
-  '/seva-cards': 'Give Seva Cards: Names and Suggested Amounts',
+  '/': 'Dashboard',
+  '/blog-posts': 'Blog',
+  '/events': 'Events',
+  '/users': 'Users',
+  '/advertisement': 'Ads',
+  '/registrations': 'Registrations',
+  '/payments': 'Payments',
+  '/notifications': 'Notifications',
+  '/verification': 'Verification',
+  '/volunteers': 'Volunteers',
+  '/gallery': 'Gallery',
+  '/temples': 'Temples',
+  '/artists': 'Artists',
+  '/dharamshalas': 'Dharamshalas',
+  '/organisations': 'Mandals & Organisations',
+  '/contact-inquiries': 'Contact Inquiries',
+  '/referrals': 'Refer & Earn',
+  '/teams': 'Teams',
+  '/certificates': 'Certificates',
+  '/seva-activities': 'Seva Activities',
+  '/roles': 'Admin Roles',
+  '/donations': 'Sevas',
+  '/seva-cards': 'Seva Cards',
   '/profile': 'My Profile',
 }
 
@@ -76,13 +77,15 @@ function headerForPath(pathname: string): { title: string; breadcrumb?: Breadcru
 export function AdminLayout() {
   const location = useLocation()
   const { title, breadcrumb } = headerForPath(location.pathname)
+  // the side menu can be dragged wider or narrower; the page moves with it
+  const [menuWidth, setMenuWidth] = useSidebarWidth()
 
   return (
     <div className="relative isolate min-h-svh bg-page">
       {/* the temple artwork, faint and gently moving, behind every page */}
-      <TempleArt className="fixed inset-y-0 right-0 left-64 -z-10" />
-      <Sidebar />
-      <div className="flex min-h-svh min-w-0 flex-col pl-64">
+      <TempleArt className="fixed inset-y-0 right-0 -z-10" style={{ left: menuWidth }} />
+      <Sidebar width={menuWidth} onWidth={setMenuWidth} />
+      <div className="flex min-h-svh min-w-0 flex-col" style={{ paddingLeft: menuWidth }}>
         <Header title={title} breadcrumb={breadcrumb} />
         <main className="flex-1 p-8">
           <Outlet />
