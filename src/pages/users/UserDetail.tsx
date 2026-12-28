@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, BellRing, ExternalLink, Loader2, ShieldCheck, ShieldOff, SquarePen, UserRoundX, UserRoundCheck } from 'lucide-react'
+import { ArrowLeft, BellRing, ExternalLink, SquarePen, UserRoundX, UserRoundCheck } from 'lucide-react'
 import { fetchUser, setUserBlocked } from '../../api/users'
 import { fetchRegistration } from '../../api/registrations'
 import { fetchSentNotifications } from '../../api/notifications'
-import { fetchVerificationDetail, setVerified, type VerificationDetail } from '../../api/verification'
+import { fetchVerificationDetail, type VerificationDetail } from '../../api/verification'
 import { fetchPaymentDocument, saveBlob, type DocumentKind } from '../../api/documents'
 import { DocumentButtons, DocumentPreview } from '../../components/payments/DocumentPreview'
 import { apiErrorMessage, resolveUploadUrl } from '../../api/client'
@@ -133,18 +133,6 @@ export function UserDetail() {
 
   useEffect(load, [load])
 
-  async function toggleVerified(verified: boolean) {
-    if (!id) return
-    setBusy('verify')
-    try {
-      toast.success((await setVerified(id, verified)).message)
-      load()
-    } catch (e) {
-      toast.error(apiErrorMessage(e, 'Could not update this account.'))
-    } finally {
-      setBusy(null)
-    }
-  }
 
   async function toggleSuspended() {
     if (!user) return
@@ -219,26 +207,8 @@ export function UserDetail() {
               <p className="text-[12px] text-muted">Verification marks apply to devotee accounts.</p>
             )}
           </div>
-          {file?.isVerified && file.verifiedAt && (
-            <p className="mt-1.5 text-[12px] text-muted">
-              Verified by {file.verifiedBy ?? 'an admin'} on {formatDateTime(file.verifiedAt)}
-            </p>
-          )}
         </div>
         <div className="flex flex-wrap gap-2">
-          {file && !isAdmin && (
-            <button
-              type="button"
-              disabled={busy === 'verify'}
-              onClick={() => toggleVerified(!file.isVerified)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-60 ${
-                file.isVerified ? 'border border-card-border bg-white text-heading' : 'bg-green-600 text-white'
-              }`}
-            >
-              {busy === 'verify' ? <Loader2 size={14} className="animate-spin" /> : file.isVerified ? <ShieldOff size={14} /> : <ShieldCheck size={14} />}
-              {file.isVerified ? 'Remove verification' : 'Verify account'}
-            </button>
-          )}
           <button type="button" onClick={() => setMessaging(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-orange px-4 py-2 text-sm font-semibold text-white">
             <BellRing size={14} /> Send notification
           </button>

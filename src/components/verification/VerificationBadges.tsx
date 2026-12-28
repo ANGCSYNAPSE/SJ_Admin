@@ -1,4 +1,4 @@
-import { BadgeCheck, CircleDashed, Mail, ShieldCheck, Smartphone, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, CircleDashed, Mail, Smartphone, type LucideIcon } from 'lucide-react'
 import { formatDate } from '../../lib/format'
 
 function Badge({ icon: Icon, label, ok, at }: { icon: LucideIcon; label: string; ok: boolean; at?: string | null }) {
@@ -16,14 +16,12 @@ function Badge({ icon: Icon, label, ok, at }: { icon: LucideIcon; label: string;
   )
 }
 
-/** The three separate marks on an account: email, phone, and the admin's own check. */
+/** The marks on an account: email and phone. Accounts need no admin check (isVerified and verifiedAt are kept for callers). */
 export function VerificationBadges({
   emailVerified,
   mobileVerified,
-  isVerified,
   emailVerifiedAt,
   mobileVerifiedAt,
-  verifiedAt,
 }: {
   emailVerified: boolean
   mobileVerified: boolean
@@ -36,7 +34,6 @@ export function VerificationBadges({
     <div className="flex flex-wrap gap-1.5">
       <Badge icon={Mail} label="Email" ok={emailVerified} at={emailVerifiedAt} />
       <Badge icon={Smartphone} label="Phone" ok={mobileVerified} at={mobileVerifiedAt} />
-      <Badge icon={ShieldCheck} label="Admin" ok={isVerified} at={verifiedAt} />
     </div>
   )
 }

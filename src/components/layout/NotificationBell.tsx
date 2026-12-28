@@ -92,7 +92,7 @@ export function NotificationBell() {
   const waiting = activity
     ? [
         { n: activity.attention.registrations, label: 'registrations to review', to: '/registrations' },
-        { n: activity.attention.unverified, label: 'accounts to verify', to: '/verification' },
+        { n: activity.attention.unverified, label: 'requests to approve', to: '/verification' },
         { n: activity.attention.messages, label: 'unanswered messages', to: '/contact-inquiries' },
       ].filter((w) => w.n > 0)
     : []

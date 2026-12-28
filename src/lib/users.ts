@@ -12,7 +12,6 @@ export type UserStatus = 'active' | 'suspended' | 'unverified'
 
 export function userStatus(user: AdminUser): UserStatus {
   if (user.isBlocked) return 'suspended'
-  if (!user.isVerified) return 'unverified'
   return 'active'
 }
 
