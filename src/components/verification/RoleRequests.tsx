@@ -16,7 +16,22 @@ import type { RegistrationRow } from '../../types/api'
  * Each one is approved or declined here; "Open" shows the whole form first. Below them, roles not in the list ("Custom")
  * that people named themselves.
  */
-export function RoleRequests({ onCount }: { onCount?: (n: number) => void }) {
+export type RoleView = 'pending' | 'verified' | 'all'
+export type RoleCounts = Record<RoleView, number>
+
+const STATUS_CHIP: Record<string, [string, string]> = {
+  pending: ['Pending', 'bg-amber-100 text-amber-800'],
+  approved: ['Verified', 'bg-green-100 text-green-700'],
+  rejected: ['Declined', 'bg-red-100 text-red-700'],
+  blocked: ['Blocked', 'bg-red-100 text-red-700'],
+}
+const Chip = ({ status }: { status: string }) => {
+  const [text, tone] = STATUS_CHIP[status] ?? [status, 'bg-gray-100 text-gray-600']
+  return <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${tone}`}>{text}</span>
+}
+const inView = (status: string, view: RoleView) => view === 'all' || (view === 'pending' ? status === 'pending' : status === 'approved')
+
+export function RoleRequests({ view = 'pending', onCounts }: { view?: RoleView; onCounts?: (c: RoleCounts) => void }) {
   const toast = useToast()
   const [rows, setRows] = useState<RegistrationRow[] | null>(null)
   const [custom, setCustom] = useState<CustomRoleRequest[]>([])
@@ -28,16 +43,18 @@ export function RoleRequests({ onCount }: { onCount?: (n: number) => void }) {
     Promise.all([
       fetchRegistrations(),
       // a server without custom roles yet: just none
-      fetchCustomRoles('pending').catch(() => [] as CustomRoleRequest[]),
+      fetchCustomRoles('all').catch(() => [] as CustomRoleRequest[]),
     ])
       .then(([all, mine]) => {
-        const waiting = all.filter((r) => r.status === 'pending').sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))
-        setRows(waiting)
-        setCustom(mine)
-        onCount?.(waiting.length + mine.length)
+        const regs = [...all].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))
+        const asked = mine.filter((r) => r.status !== 'cancelled')
+        setRows(regs)
+        setCustom(asked)
+        const statuses = [...regs.map((r) => r.status as string), ...asked.map((r) => r.status as string)]
+        onCounts?.({ pending: statuses.filter((x) => x === 'pending').length, verified: statuses.filter((x) => x === 'approved').length, all: statuses.length })
       })
       .catch((e) => setError(apiErrorMessage(e, 'Could not load the requests.')))
-  }, [onCount])
+  }, [onCounts])
 
   async function decideCustom(row: CustomRoleRequest, action: 'approve' | 'decline') {
     let note: string | undefined
@@ -82,6 +99,8 @@ export function RoleRequests({ onCount }: { onCount?: (n: number) => void }) {
   if (error) return <p className="text-sm text-red-600">{error}</p>
   if (!rows) return <Loader />
   const openRow = rows.find((r) => r.id === openId)
+  const shownRows = rows.filter((r) => inView(r.status, view))
+  const shownCustom = custom.filter((r) => inView(r.status, view))
 
   return (
     <div className="overflow-x-auto rounded-xl border border-card-border-alt bg-white">
@@ -91,11 +110,12 @@ export function RoleRequests({ onCount }: { onCount?: (n: number) => void }) {
             <th className="px-4 py-3">Person</th>
             <th className="px-4 py-3">Asked for</th>
             <th className="px-4 py-3">Form</th>
+            <th className="px-4 py-3">Status</th>
             <th className="px-4 py-3 text-right">Action</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
+          {shownRows.map((r) => (
             <tr key={r.id} className="border-t border-card-border-alt align-top">
               <td className="px-4 py-3">
                 <Link to={`/users/${r.userId}/edit`} className="font-semibold text-heading hover:text-orange">
@@ -121,21 +141,26 @@ export function RoleRequests({ onCount }: { onCount?: (n: number) => void }) {
                 )}
               </td>
               <td className="px-4 py-3">
+                <Chip status={r.status} />
+              </td>
+              <td className="px-4 py-3">
                 <div className="flex justify-end gap-2">
                   <button type="button" onClick={() => setOpenId(r.id)} className="flex items-center gap-1.5 rounded-lg border border-card-border bg-white px-3 py-1.5 font-semibold text-heading">
                     <Eye size={13} /> Open
                   </button>
+                  {r.status === 'pending' && <>
                   <button type="button" disabled={busy === r.id} onClick={() => decide(r, 'reject')} className="flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 font-semibold text-red-700 disabled:opacity-60">
                     <X size={13} /> Decline
                   </button>
                   <button type="button" disabled={busy === r.id} onClick={() => decide(r, 'verify')} className="flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 font-semibold text-white disabled:opacity-60">
                     {busy === r.id ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Approve
                   </button>
+                  </>}
                 </div>
               </td>
             </tr>
           ))}
-          {custom.map((r) => (
+          {shownCustom.map((r) => (
             <tr key={r.id} className="border-t border-card-border-alt align-top">
               <td className="px-4 py-3">
                 <Link to={`/users/${r.userId}/edit`} className="font-semibold text-heading hover:text-orange">
@@ -150,23 +175,29 @@ export function RoleRequests({ onCount }: { onCount?: (n: number) => void }) {
               </td>
               <td className="px-4 py-3">
                 <p className="max-w-[320px] whitespace-pre-line text-[12px] text-body">{r.about || <span className="text-muted">No details given.</span>}</p>
+                {r.adminNote && <p className="mt-1 max-w-[320px] text-[12px] text-muted">Note: {r.adminNote}</p>}
+              </td>
+              <td className="px-4 py-3">
+                <Chip status={r.status} />
               </td>
               <td className="px-4 py-3">
                 <div className="flex justify-end gap-2">
+                  {r.status === 'pending' && <>
                   <button type="button" disabled={busy === r.id} onClick={() => decideCustom(r, 'decline')} className="flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 font-semibold text-red-700 disabled:opacity-60">
                     <X size={13} /> Decline
                   </button>
                   <button type="button" disabled={busy === r.id} onClick={() => decideCustom(r, 'approve')} className="flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 font-semibold text-white disabled:opacity-60">
                     {busy === r.id ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Approve
                   </button>
+                  </>}
                 </div>
               </td>
             </tr>
           ))}
-          {rows.length === 0 && custom.length === 0 && (
+          {shownRows.length === 0 && shownCustom.length === 0 && (
             <tr>
-              <td colSpan={4} className="px-4 py-12 text-center text-muted">
-                No profile upgrades waiting. New ones show up here.
+              <td colSpan={5} className="px-4 py-12 text-center text-muted">
+                {view === 'pending' ? 'No profile upgrades waiting. New ones show up here.' : view === 'verified' ? 'No verified profile upgrades yet.' : 'No profile upgrades yet.'}
               </td>
             </tr>
           )}
