@@ -108,12 +108,11 @@ export function Upgrades({ embedded = false }: { /** shown inside Teams → Memb
       </div>}
 
       {c && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-3 gap-3">
           {[
             ['New requests', String((c.requested ?? 0) + c.pendingApproval)],
             ['Waiting for the fee', String(c.pendingPayment)],
             ['Approved', String(c.approved)],
-            ['Collected', `${inr(c.collected)}${c.points ? ` + ${c.points.toLocaleString('en-IN')} pts` : ''}${c.toCollect ? ` · ${inr(c.toCollect)} to collect` : ''}`],
           ].map(([label, value]) => (
             <div key={label} className="rounded-xl border border-card-border-alt bg-white p-4">
               <p className="text-[12px] text-muted">{label}</p>

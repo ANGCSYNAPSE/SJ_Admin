@@ -15,6 +15,7 @@ import { typeLabel } from '../../lib/registrations'
 import { MessageDialog, type Recipient } from '../../components/registrations/MessageDialog'
 import { VerificationBadges } from '../../components/verification/VerificationBadges'
 import { Loader } from '../../components/ui/Loader'
+import { RoleRequests } from '../../components/verification/RoleRequests'
 import { useToast } from '../../components/ui/Toast'
 
 const PAGE_SIZE = 20
@@ -39,6 +40,10 @@ export function Verification() {
   const [busy, setBusy] = useState<string | null>(null)
   const [messaging, setMessaging] = useState<Recipient[] | null>(null)
   const [reload, setReload] = useState(0)
+  // "Profile upgrades": the roles people added from their profile, approved here
+  const [roles, setRoles] = useState(false)
+  const [roleCount, setRoleCount] = useState<number>()
+  const countRoles = useCallback((n: number) => setRoleCount(n), [])
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -117,16 +122,27 @@ export function Verification() {
       </p>
 
       <div className="flex gap-1 overflow-x-auto border-b border-card-border-alt">
+        <button
+          type="button"
+          onClick={() => setRoles(true)}
+          className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+            roles ? 'border-orange text-orange' : 'border-transparent text-body hover:text-heading'
+          }`}
+        >
+          Profile upgrades
+          {roleCount !== undefined && <span className={`ml-1.5 rounded-full px-2 py-0.5 text-[11px] ${roleCount ? 'bg-orange text-white' : 'bg-search-bg'}`}>{roleCount}</span>}
+        </button>
         {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => {
+              setRoles(false)
               setFilter(t.id)
               setPage(1)
             }}
             className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
-              filter === t.id ? 'border-orange text-orange' : 'border-transparent text-body hover:text-heading'
+              !roles && filter === t.id ? 'border-orange text-orange' : 'border-transparent text-body hover:text-heading'
             }`}
           >
             {t.label}
@@ -134,6 +150,13 @@ export function Verification() {
           </button>
         ))}
       </div>
+
+      {/* kept mounted so the tab's count stays right */}
+      <div className={roles ? '' : 'hidden'}>
+        <RoleRequests onCount={countRoles} />
+      </div>
+
+      {!roles && <>
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-[240px] flex-1">
@@ -297,6 +320,7 @@ export function Verification() {
           </div>
         </div>
       )}
+      </>}
 
       {messaging && (
         <MessageDialog
