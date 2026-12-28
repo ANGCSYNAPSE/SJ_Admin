@@ -117,12 +117,18 @@ export async function fetchDeletedDesignated(params: { q?: string; limit?: numbe
 
 /** Emails still owed to members whose membership ID was renumbered. */
 export async function fetchMembershipEmails() {
-  const res = await api.get<ApiEnvelope<{ pending: number }>>('/admin/users/membership-id-emails')
+  const res = await api.get<ApiEnvelope<{ pending: number; untold?: number }>>('/admin/users/membership-id-emails')
   return res.data.data
 }
 
 /** Sends the next few of those emails; ask again while `pending` is above 0. */
 export async function sendMembershipEmails() {
   const res = await api.post<ApiEnvelope<{ sent: number; failed: number; pending: number }>>('/admin/users/membership-id-emails/send')
+  return res.data.data
+}
+
+/** Tells everyone with a membership ID it was updated: a notification now, and an email each put on the list above. */
+export async function tellEveryoneMembershipId() {
+  const res = await api.post<ApiEnvelope<{ notified: number; queued: number; pending: number }>>('/admin/users/membership-id-emails/tell-everyone')
   return res.data.data
 }

@@ -9,28 +9,28 @@ import type { ReferralMilestone, ReferralRules } from '../../types/api'
 const input = 'w-full rounded-lg border border-card-border bg-white px-3 py-2 text-sm text-heading focus:border-orange focus:outline-none'
 const num = (v: string) => Math.max(0, Math.floor(Number(v) || 0))
 
-/** The twenty ranks, lowest first, with the colours their medals use on the site (light, middle, dark). */
+/** The twenty ranks, lowest first, with their Hindi name and meaning and the colours their medals use on the site (light, middle, dark). */
 const RANKS = [
-  { key: 'star', label: 'Star', hindi: 'स्टार', hi: '#fff6c8', mid: '#f4c542', lo: '#8a6410' },
-  { key: 'super_star', label: 'Super Star', hindi: 'सुपर स्टार', hi: '#fffbe0', mid: '#ffb703', lo: '#9a4a00' },
-  { key: 'bronze', label: 'Bronze', hindi: 'ब्रॉन्ज़', hi: '#f8d0a8', mid: '#c27a3e', lo: '#6e3a13' },
-  { key: 'silver', label: 'Silver', hindi: 'सिल्वर', hi: '#ffffff', mid: '#c3c9d1', lo: '#6f7885' },
-  { key: 'gold', label: 'Gold', hindi: 'गोल्ड', hi: '#fff3c0', mid: '#e2ad2f', lo: '#8a5a08' },
-  { key: 'platinum', label: 'Platinum', hindi: 'प्लैटिनम', hi: '#ffffff', mid: '#b8cde1', lo: '#4f6b88' },
-  { key: 'pearl', label: 'Pearl', hindi: 'पर्ल', hi: '#ffffff', mid: '#efe3ea', lo: '#8c6f80' },
-  { key: 'topaz', label: 'Topaz', hindi: 'टोपाज़', hi: '#fff0c2', mid: '#f3a530', lo: '#8a4b07' },
-  { key: 'emerald', label: 'Emerald', hindi: 'एमराल्ड', hi: '#d9ffe9', mid: '#2fbf71', lo: '#0b5a33' },
-  { key: 'sapphire', label: 'Sapphire', hindi: 'सैफायर', hi: '#dfe9ff', mid: '#3a66e0', lo: '#0f2a7a' },
-  { key: 'ruby', label: 'Ruby', hindi: 'रूबी', hi: '#ffd6de', mid: '#d61f45', lo: '#6e0a1f' },
-  { key: 'opal', label: 'Opal', hindi: 'ओपल', hi: '#ffffff', mid: '#a9e4e8', lo: '#4c6f9a' },
-  { key: 'diamond', label: 'Diamond', hindi: 'डायमंड', hi: '#f2feff', mid: '#68d3f1', lo: '#156b94' },
-  { key: 'double_diamond', label: 'Double Diamond', hindi: 'डबल डायमंड', hi: '#f5fdff', mid: '#8fd8f5', lo: '#1d5f8a' },
-  { key: 'blue_diamond', label: 'Blue Diamond', hindi: 'ब्लू डायमंड', hi: '#e3f2ff', mid: '#1e7bff', lo: '#0a2f7a' },
-  { key: 'black_diamond', label: 'Black Diamond', hindi: 'ब्लैक डायमंड', hi: '#e8eaee', mid: '#50555e', lo: '#0b0c0f' },
-  { key: 'crown', label: 'Crown', hindi: 'क्राउन', hi: '#f4e6ff', mid: '#a265e2', lo: '#45166f' },
-  { key: 'crown_diamond', label: 'Crown Diamond', hindi: 'क्राउन डायमंड', hi: '#f3ecff', mid: '#8c6cf0', lo: '#2c1a73' },
-  { key: 'royal_ambassador', label: 'Royal Ambassador', hindi: 'रॉयल एम्बेसडर', hi: '#ffe9b0', mid: '#b8862b', lo: '#4a1410' },
-  { key: 'crown_ambassador', label: 'Crown Ambassador', hindi: 'क्राउन एम्बेसडर', hi: '#fff6d0', mid: '#e2b13a', lo: '#2a1a02' },
+  { key: 'star', label: 'Star', hindi: 'स्टार', meaning: 'शुरुआती तारा', hi: '#fff6c8', mid: '#f4c542', lo: '#8a6410' },
+  { key: 'super_star', label: 'Super Star', hindi: 'सुपर स्टार', meaning: 'चमकता सितारा', hi: '#fffbe0', mid: '#ffb703', lo: '#9a4a00' },
+  { key: 'bronze', label: 'Bronze', hindi: 'ब्रॉन्ज़', meaning: 'कांस्य पदक स्तर', hi: '#f8d0a8', mid: '#c27a3e', lo: '#6e3a13' },
+  { key: 'silver', label: 'Silver', hindi: 'सिल्वर', meaning: 'रजत स्तर', hi: '#ffffff', mid: '#c3c9d1', lo: '#6f7885' },
+  { key: 'gold', label: 'Gold', hindi: 'गोल्ड', meaning: 'स्वर्ण स्तर', hi: '#fff3c0', mid: '#e2ad2f', lo: '#8a5a08' },
+  { key: 'platinum', label: 'Platinum', hindi: 'प्लैटिनम', meaning: 'प्लैटिनम स्तर', hi: '#ffffff', mid: '#b8cde1', lo: '#4f6b88' },
+  { key: 'pearl', label: 'Pearl', hindi: 'पर्ल', meaning: 'मोती स्तर', hi: '#ffffff', mid: '#efe3ea', lo: '#8c6f80' },
+  { key: 'topaz', label: 'Topaz', hindi: 'टोपाज़', meaning: 'पुखराज स्तर', hi: '#fff0c2', mid: '#f3a530', lo: '#8a4b07' },
+  { key: 'emerald', label: 'Emerald', hindi: 'एमराल्ड', meaning: 'पन्ना स्तर', hi: '#d9ffe9', mid: '#2fbf71', lo: '#0b5a33' },
+  { key: 'sapphire', label: 'Sapphire', hindi: 'सैफायर', meaning: 'नीलम स्तर', hi: '#dfe9ff', mid: '#3a66e0', lo: '#0f2a7a' },
+  { key: 'ruby', label: 'Ruby', hindi: 'रूबी', meaning: 'माणिक स्तर', hi: '#ffd6de', mid: '#d61f45', lo: '#6e0a1f' },
+  { key: 'opal', label: 'Opal', hindi: 'ओपल', meaning: 'ओपल रत्न स्तर', hi: '#ffffff', mid: '#a9e4e8', lo: '#4c6f9a' },
+  { key: 'diamond', label: 'Diamond', hindi: 'डायमंड', meaning: 'हीरा स्तर', hi: '#f2feff', mid: '#68d3f1', lo: '#156b94' },
+  { key: 'double_diamond', label: 'Double Diamond', hindi: 'डबल डायमंड', meaning: 'दोहरा हीरा', hi: '#f5fdff', mid: '#8fd8f5', lo: '#1d5f8a' },
+  { key: 'blue_diamond', label: 'Blue Diamond', hindi: 'ब्लू डायमंड', meaning: 'नीला हीरा', hi: '#e3f2ff', mid: '#1e7bff', lo: '#0a2f7a' },
+  { key: 'black_diamond', label: 'Black Diamond', hindi: 'ब्लैक डायमंड', meaning: 'काला हीरा', hi: '#e8eaee', mid: '#50555e', lo: '#0b0c0f' },
+  { key: 'crown', label: 'Crown', hindi: 'क्राउन', meaning: 'ताज धारक', hi: '#f4e6ff', mid: '#a265e2', lo: '#45166f' },
+  { key: 'crown_diamond', label: 'Crown Diamond', hindi: 'क्राउन डायमंड', meaning: 'ताज और हीरा', hi: '#f3ecff', mid: '#8c6cf0', lo: '#2c1a73' },
+  { key: 'royal_ambassador', label: 'Royal Ambassador', hindi: 'रॉयल एम्बेसडर', meaning: 'शाही प्रतिनिधि', hi: '#ffe9b0', mid: '#b8862b', lo: '#4a1410' },
+  { key: 'crown_ambassador', label: 'Crown Ambassador', hindi: 'क्राउन एम्बेसडर', meaning: 'सर्वोच्च शिखर', hi: '#fff6d0', mid: '#e2b13a', lo: '#2a1a02' },
 ] as const
 
 const rankLabel = (tier: string) => RANKS.find((r) => r.key === tier)?.label ?? tier
@@ -70,6 +70,7 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
   const toast = useToast()
   const [rules, setRules] = useState<ReferralRules | null>(null)
   const [milestones, setMilestones] = useState<ReferralMilestone[] | null>(null)
+  const [prefilled, setPrefilled] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   useEffect(() => {
@@ -78,7 +79,10 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
       .then(([r, m]) => {
         if (cancelled) return
         setRules(r)
-        setMilestones(m)
+        // still the old ladder (Bronze 3 … Arc 1): put the 20 ranks in its place, ready to save
+        const oldLadder = !m.some((x) => x.tier && !x.division)
+        setMilestones(oldLadder ? standardRanks(m) : m)
+        setPrefilled(oldLadder)
       })
       .catch((err) => !cancelled && setError(apiErrorMessage(err, 'Could not load the referral rules.')))
     return () => {
@@ -195,6 +199,11 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
             Fill the standard ranks
           </button>
         </div>
+        {prefilled && (
+          <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] font-medium text-amber-800">
+            The 20 new ranks are filled in below. Press <b>Save ranks</b> to make them live.
+          </p>
+        )}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] text-left text-[13px]">
             <thead className="text-[11px] uppercase text-[#666]">
@@ -235,6 +244,10 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
                   </td>
                   <td className="px-2 py-1.5">
                     <input value={m.name} onChange={(e) => editMilestone(i, { name: e.target.value.slice(0, 80) })} className={input} />
+                    {(() => {
+                      const r = RANKS.find((x) => x.key === m.tier)
+                      return r ? <span className="mt-0.5 block px-1 text-[11px] text-muted">{r.hindi} · {r.meaning}</span> : null
+                    })()}
                   </td>
                   <td className="w-28 px-2 py-1.5">
                     <input type="number" min={1} value={m.target} onChange={(e) => editMilestone(i, { target: Math.max(1, num(e.target.value)) })} className={input} />
@@ -305,6 +318,7 @@ export function ReferralSettings({ onChanged }: { onChanged: () => void }) {
               void run('milestones', async () => {
                 const saved = await saveReferralMilestones(milestones.filter((m) => !m.retired))
                 setMilestones(saved.milestones)
+                setPrefilled(false)
                 return saved.message
               })
             }}

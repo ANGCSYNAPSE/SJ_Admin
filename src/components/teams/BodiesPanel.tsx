@@ -59,6 +59,8 @@ export function BodiesPanel({
   }, [bodies, children])
 
   const selected = bodies.find((b) => b.id === selectedId) ?? null
+  // a union territory is listed with the states
+  const kindKey = (type: string) => (type === 'Union Territory' ? 'State' : type)
   const NEXT: Record<string, string> = { Country: 'State', International: 'Country', Management: 'Department', State: 'District', 'Union Territory': 'District', District: 'City', City: 'Locality', Town: 'Locality', Department: 'Department' }
   const typeOptions = useMemo(() => bodyTypes.map((t) => ({ value: t, label: t })), [bodyTypes])
   const childType = childTypeInput || (selected ? NEXT[selected.type] ?? bodyTypes[bodyTypes.indexOf(selected.type) + 1] ?? 'Other' : 'Other')
@@ -70,8 +72,8 @@ export function BodiesPanel({
     setEditing(false)
     setChildType('')
     const path = bodyPath(bodies, b.id)
-    // the path opens, and so does each kind-folder on it (States, Union Territories, ...)
-    setOpen((o) => ({ ...o, ...Object.fromEntries(path.flatMap((x) => [[x.id, true], [`${x.parentId}:${x.type}`, true]])) }))
+    // the path opens, and so does each kind-folder on it (States, Departments, ...)
+    setOpen((o) => ({ ...o, ...Object.fromEntries(path.flatMap((x) => [[x.id, true], [`${x.parentId}:${kindKey(x.type)}`, true]])) }))
   }
 
   async function run(work: () => Promise<unknown>, success: string) {
@@ -107,8 +109,9 @@ export function BodiesPanel({
           </button>
           <button type="button" onClick={() => choose(b)} title={b.name} className="min-w-0 flex-1 text-left text-[13px] leading-snug font-semibold break-words">
             {b.name}
+            {b.type === 'Union Territory' && <span className="ml-1 text-[11px] font-semibold text-muted">(UT)</span>}
           </button>
-          <span className="shrink-0 text-[10px] text-muted">{b.type}</span>
+          {b.type !== 'Union Territory' && <span className="shrink-0 text-[10px] text-muted">{b.type}</span>}
           {totals.get(b.id) ? <span className="ml-1 shrink-0 rounded-full bg-search-bg px-1.5 text-[10px] text-heading">{totals.get(b.id)}</span> : null}
         </div>
         {isOpen && kids.length > 0 && kidsList(b, kids, depth)}
@@ -119,9 +122,13 @@ export function BodiesPanel({
   /** The bodies under one body; when they are of more than one kind (States and Union Territories ...) each kind is a folder. */
   const kidsList = (b: OrgBody, kids: OrgBody[], depth: number): React.ReactNode => {
     const kinds = new Map<string, OrgBody[]>()
-    for (const k of kids) kinds.set(k.type, [...(kinds.get(k.type) ?? []), k])
-    if (kinds.size < 2) return <ul>{kids.map((k) => node(k, depth + 1))}</ul>
-    const groups = Array.from(kinds.entries()).sort(([x], [y]) => (x === 'State' ? -1 : y === 'State' ? 1 : 0))
+    // union territories sit in the one States list, A to Z, marked "(UT)"
+    for (const k of kids) kinds.set(kindKey(k.type), [...(kinds.get(kindKey(k.type)) ?? []), k])
+    const merged = kids.some((k) => k.type === 'Union Territory')
+    if (kinds.size < 2 && !merged) return <ul>{kids.map((k) => node(k, depth + 1))}</ul>
+    const groups = Array.from(kinds.entries())
+      .map(([type, list]) => [type, type === 'State' ? [...list].sort((x, y) => x.name.localeCompare(y.name)) : list] as const)
+      .sort(([x], [y]) => (x === 'State' ? -1 : y === 'State' ? 1 : 0))
     return (
       <ul>
         {groups.map(([type, list]) => {

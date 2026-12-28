@@ -113,7 +113,7 @@ export function Verification() {
   return (
     <div className="flex flex-col gap-5">
       <p className="max-w-3xl text-[13px] text-body">
-        Only people who applied for something (a role, or to help at an event). Three marks: <b>email</b>, <b>phone</b> and <b>admin</b> (you checked them).
+        Only people who added a role or asked to join the team. Three marks: <b>email</b>, <b>phone</b> and <b>admin</b> (you checked them).
       </p>
 
       <div className="flex gap-1 overflow-x-auto border-b border-card-border-alt">
@@ -202,7 +202,7 @@ export function Verification() {
                       <p className="text-[11px] text-muted">Joined {formatDate(u.createdAt)}</p>
                     </td>
                     <td className="px-4 py-3">
-                      {u.registrations.length === 0 && !u.eventApplications?.length ? (
+                      {u.registrations.length === 0 && !u.eventApplications?.length && !u.teamRequests?.length ? (
                         <span className="text-muted">Devotee</span>
                       ) : (
                         <div className="flex flex-col gap-1">
@@ -211,6 +211,12 @@ export function Verification() {
                               <b>{typeLabel[r.type]}</b>
                               {!r.complete && <span className="ml-1 text-amber-700">· {r.missing} detail{r.missing === 1 ? '' : 's'} missing</span>}
                               <span className="ml-1 text-[11px] capitalize text-muted">({r.status})</span>
+                            </span>
+                          ))}
+                          {u.teamRequests?.map((t, i) => (
+                            <span key={`team-${i}`} className="text-body">
+                              <b>Join Team</b> · {[t.designation, t.level].filter(Boolean).join(', ')}
+                              <span className="ml-1 text-[11px] text-muted">({t.status.replace(/_/g, ' ')})</span>
                             </span>
                           ))}
                           {u.eventApplications?.map((a, i) => (

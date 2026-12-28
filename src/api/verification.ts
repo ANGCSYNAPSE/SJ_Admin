@@ -31,6 +31,8 @@ export interface VerificationItem {
   registrations: VerificationRegistration[]
   /** Asked to help at an event as a volunteer or artist. Missing from an older server. */
   eventApplications?: { event: string; role: 'volunteer' | 'artist'; status: string }[]
+  /** Join Team requests (not declined or cancelled). */
+  teamRequests?: { level: string; designation: string | null; status: string }[]
 }
 
 export interface VerificationDetail extends VerificationItem {
