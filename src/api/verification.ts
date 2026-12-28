@@ -29,6 +29,8 @@ export interface VerificationItem {
   createdAt: string
   paid: number
   registrations: VerificationRegistration[]
+  /** Asked to help at an event as a volunteer or artist. Missing from an older server. */
+  eventApplications?: { event: string; role: 'volunteer' | 'artist'; status: string }[]
 }
 
 export interface VerificationDetail extends VerificationItem {

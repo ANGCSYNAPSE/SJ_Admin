@@ -9,6 +9,7 @@ import { formatLastActive, roleLabel, standingLabel, userStatus, usersToCsv, typ
 import { UserStatusBadge } from '../../components/users/UserStatusBadge'
 import { DeleteUserDialog } from '../../components/users/DeleteUserDialog'
 import { DeletedUsers } from '../../components/users/DeletedUsers'
+import { MembershipEmailsBanner } from '../../components/users/MembershipEmailsBanner'
 import type { AdminUser, ReferralPersonRow, UserRole } from '../../types/api'
 import { Loader } from '../../components/ui/Loader'
 import { fetchReferralOverview } from '../../api/referrals'
@@ -334,6 +335,7 @@ export function Users() {
   return (
     <div className="flex flex-col gap-6">
       {tabs}
+      <MembershipEmailsBanner />
       <div className="grid grid-cols-2 divide-card-border-alt rounded-xl border border-card-border-alt bg-white lg:grid-cols-4 lg:divide-x">
         <StatCard label="users" value={stats.total.toLocaleString('en-IN')} trend={`${stats.newThisWeek.toLocaleString('en-IN')} new this week`} icon={User} iconBg="bg-orange" />
         <StatCard

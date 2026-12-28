@@ -113,8 +113,10 @@ export function Verification() {
   return (
     <div className="flex flex-col gap-5">
       <p className="max-w-3xl text-[13px] text-body">
-        Every account has three marks: <b>email</b> (they entered the code we emailed), <b>phone</b> (SMS code) and <b>admin</b> (you checked their
-        details). Only you can give the admin mark. Verifying tells the person in their notification bell.
+        Only people who applied for something are listed here: a registration as an artist, musician, dancer, temple, dharamshala or mandal, or
+        a request to help at an event as a volunteer or artist. Ordinary users need no check. Every account has three marks: <b>email</b> (they
+        entered the code we emailed), <b>phone</b> (SMS code) and <b>admin</b> (you checked their details). Only you can give the admin mark.
+        Verifying tells the person in their notification bell.
       </p>
 
       <div className="flex gap-1 overflow-x-auto border-b border-card-border-alt">
@@ -203,7 +205,7 @@ export function Verification() {
                       <p className="text-[11px] text-muted">Joined {formatDate(u.createdAt)}</p>
                     </td>
                     <td className="px-4 py-3">
-                      {u.registrations.length === 0 ? (
+                      {u.registrations.length === 0 && !u.eventApplications?.length ? (
                         <span className="text-muted">Devotee</span>
                       ) : (
                         <div className="flex flex-col gap-1">
@@ -212,6 +214,12 @@ export function Verification() {
                               <b>{typeLabel[r.type]}</b>
                               {!r.complete && <span className="ml-1 text-amber-700">· {r.missing} detail{r.missing === 1 ? '' : 's'} missing</span>}
                               <span className="ml-1 text-[11px] capitalize text-muted">({r.status})</span>
+                            </span>
+                          ))}
+                          {u.eventApplications?.map((a, i) => (
+                            <span key={`event-${i}`} className="text-body">
+                              <b className="capitalize">{a.role}</b> at {a.event}
+                              <span className="ml-1 text-[11px] capitalize text-muted">({a.status})</span>
                             </span>
                           ))}
                         </div>
@@ -265,7 +273,7 @@ export function Verification() {
               {items.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-4 py-12 text-center text-muted">
-                    {filter === 'unverified' ? 'Everyone has been verified. Nothing waiting.' : 'No accounts match.'}
+                    {filter === 'unverified' ? 'Nobody who applied is waiting to be verified.' : 'No accounts match.'}
                   </td>
                 </tr>
               )}

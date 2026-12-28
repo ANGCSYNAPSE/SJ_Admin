@@ -114,3 +114,15 @@ export async function fetchDeletedDesignated(params: { q?: string; limit?: numbe
   const res = await api.get<ApiEnvelope<{ ready: boolean; total: number; items: (DeletedUser & { posts: DeletedPost[] })[] }>>('/admin/users/deleted-designated', { params })
   return res.data.data
 }
+
+/** Emails still owed to members whose membership ID was renumbered. */
+export async function fetchMembershipEmails() {
+  const res = await api.get<ApiEnvelope<{ pending: number }>>('/admin/users/membership-id-emails')
+  return res.data.data
+}
+
+/** Sends the next few of those emails; ask again while `pending` is above 0. */
+export async function sendMembershipEmails() {
+  const res = await api.post<ApiEnvelope<{ sent: number; failed: number; pending: number }>>('/admin/users/membership-id-emails/send')
+  return res.data.data
+}
