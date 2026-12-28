@@ -210,19 +210,19 @@ export function Verification() {
                             <span key={i} className="text-body">
                               <b>{typeLabel[r.type]}</b>
                               {!r.complete && <span className="ml-1 text-amber-700">· {r.missing} detail{r.missing === 1 ? '' : 's'} missing</span>}
-                              <span className="ml-1 text-[11px] capitalize text-muted">({r.status})</span>
+                              <StatusChip status={r.status} />
                             </span>
                           ))}
                           {u.teamRequests?.map((t, i) => (
                             <span key={`team-${i}`} className="text-body">
                               <b>Join Team</b> · {[t.designation, t.level].filter(Boolean).join(', ')}
-                              <span className="ml-1 text-[11px] text-muted">({t.status.replace(/_/g, ' ')})</span>
+                              <StatusChip status={t.status} />
                             </span>
                           ))}
                           {u.eventApplications?.map((a, i) => (
                             <span key={`event-${i}`} className="text-body">
                               <b className="capitalize">{a.role}</b> at {a.event}
-                              <span className="ml-1 text-[11px] capitalize text-muted">({a.status})</span>
+                              <StatusChip status={a.status} />
                             </span>
                           ))}
                         </div>
@@ -308,4 +308,17 @@ export function Verification() {
       )}
     </div>
   )
+}
+
+/** A request's status as a small coloured chip: green approved, amber waiting, red declined. */
+function StatusChip({ status }: { status: string }) {
+  const tone =
+    status === 'approved' || status === 'active'
+      ? 'bg-green-50 text-green-700 ring-green-200'
+      : status === 'rejected' || status === 'cancelled' || status === 'declined' || status === 'blocked'
+        ? 'bg-red-50 text-red-700 ring-red-200'
+        : status === 'pending_payment'
+          ? 'bg-blue-50 text-blue-700 ring-blue-200'
+          : 'bg-amber-50 text-amber-800 ring-amber-200'
+  return <span className={`ml-1.5 inline-flex rounded-full px-2 py-0.5 align-middle text-[11px] font-semibold capitalize ring-1 ${tone}`}>{status.replace(/_/g, ' ')}</span>
 }
