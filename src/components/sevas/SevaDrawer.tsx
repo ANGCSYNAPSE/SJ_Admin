@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { DateTimePicker } from '../ui/DateTimePicker'
-import { Loader2, Lock, X } from 'lucide-react'
-import { editSeva, recordSeva, type Seva, type SevaChanges, type SevaMethod } from '../../api/sevas'
+import { CalendarCheck, Loader2, Lock, X } from 'lucide-react'
+import { editSeva, recordSeva, scheduleSeva, type Seva, type SevaChanges, type SevaMethod } from '../../api/sevas'
+import { SEVA_SLOTS, longDay, rangeWords, whenOf } from '../../lib/sevaSchedule'
 import { apiErrorMessage, apiFieldErrors } from '../../api/client'
 import type { AdminUser } from '../../types/api'
 import { METHODS, amountOf, dateOf, kindTitle, websiteCard, type SevaKind } from '../../lib/sevas'
@@ -74,6 +75,7 @@ function Asked({ seva }: { seva: Seva }) {
   const rows: [string, string | null | undefined][] = [
     ['Occasion', seva.occasion],
     ['Preferred date', seva.preferredDate ? formatDate(seva.preferredDate.slice(0, 10) + 'T12:00:00') : null],
+    ['Preferred time', seva.preferredDate ? rangeWords(seva.preferredTime) : null],
     ['Instructions', seva.instructions],
     ['Gotra', seva.gotra],
     ['Wants to attend', seva.attend],
@@ -99,10 +101,126 @@ function Asked({ seva }: { seva: Seva }) {
 }
 
 /**
+ * The day and time of a seva. Nothing a devotee asks for is refused: the team sets the final day and time here (any day and
+ * range, to balance the sevas of a day, with the others already on that day in view) and approves it, which tells them.
+ */
+function Schedule({ seva, all, onDone }: { seva: Seva; all: Seva[]; onDone: () => void }) {
+  const toast = useToast()
+  const asked = whenOf({ ...seva, scheduleStatus: null })
+  const now = whenOf(seva)
+  const [date, setDate] = useState(now.date ?? today())
+  const startTime = now.time && now.time !== 'any' ? now.time : '09:00-12:00'
+  const [from, setFrom] = useState(startTime.slice(0, 5))
+  const [to, setTo] = useState(startTime.slice(6))
+  const [note, setNote] = useState(seva.scheduleNote ?? '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const time = `${from}-${to}`
+
+  // the other sevas of the same kind on the chosen day, in time order
+  const sameDay = all
+    .filter((s) => s.id !== seva.id && s.status === 'paid' && (s.sevaType ?? '') === (seva.sevaType ?? '') && whenOf(s).date === date)
+    .map((s) => ({ s, w: whenOf(s) }))
+    .sort((a, b) => (a.w.time ?? '').localeCompare(b.w.time ?? ''))
+
+  async function approve() {
+    setError('')
+    if (!date) return setError('Choose the day.')
+    if (!(from < to)) return setError('The start time must be before the end time.')
+    setBusy(true)
+    try {
+      const { message } = await scheduleSeva(seva.id, { date, time, note: note.trim() || undefined })
+      toast.success(message || 'Scheduled.')
+      onDone()
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Could not schedule it.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="rounded-xl border border-[#e0b94f] bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 font-display text-base font-bold text-maroon">
+          <CalendarCheck size={16} className="text-orange" /> Day and time of the seva
+        </h3>
+        <span className={`rounded-md px-2.5 py-1 text-[11px] font-semibold ${now.scheduled ? 'bg-[#eaf7ee] text-[#1e7b3a]' : asked.date ? 'bg-[#fff4dc] text-[#8a5a00]' : 'bg-search-bg text-muted'}`}>
+          {now.scheduled ? `Scheduled · ${longDay(now.date!)}, ${rangeWords(now.time)}` : asked.date ? 'Waiting for the team' : 'No day asked'}
+        </span>
+      </div>
+      {asked.date && (
+        <p className="mt-1.5 text-[12px] text-muted">
+          They asked for <b className="text-heading">{longDay(asked.date)}, {rangeWords(asked.time)}</b>. You may keep it or move it to balance the day.
+        </p>
+      )}
+
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <Field label="Day *">
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={input} />
+        </Field>
+        <Field label="From *">
+          <input type="time" value={from} onChange={(e) => setFrom(e.target.value)} className={input} />
+        </Field>
+        <Field label="To *">
+          <input type="time" value={to} onChange={(e) => setTo(e.target.value)} className={input} />
+        </Field>
+      </div>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {SEVA_SLOTS.map((slot) => (
+          <button
+            key={slot}
+            type="button"
+            onClick={() => {
+              setFrom(slot.slice(0, 5))
+              setTo(slot.slice(6))
+            }}
+            className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${slot === time ? 'border-orange bg-orange text-white' : 'border-card-border-alt text-heading hover:border-orange'}`}
+          >
+            {rangeWords(slot)}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-3 rounded-lg bg-[#fffaf1] p-3">
+        <p className="text-[11px] font-semibold uppercase text-muted">{`Already on ${date ? longDay(date) : 'that day'} (${sameDay.length})`}</p>
+        {sameDay.length === 0 ? (
+          <p className="mt-1 text-[12px] text-muted">No other seva of this kind on that day.</p>
+        ) : (
+          <ul className="mt-1.5 flex flex-col gap-1">
+            {sameDay.map(({ s, w }) => (
+              <li key={s.id} className="flex items-center justify-between gap-2 text-[12px]">
+                <span className="truncate text-heading">{s.donorName}</span>
+                <span className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-semibold ${w.scheduled ? 'bg-[#eaf7ee] text-[#1e7b3a]' : 'bg-[#fff4dc] text-[#8a5a00]'}`}>
+                  {rangeWords(w.time)} · {w.scheduled ? 'set' : 'asked'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="mt-3">
+        <Field label="A word to the devotee (optional)">
+          <textarea rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Please reach the temple 15 minutes early." className={input} />
+        </Field>
+      </div>
+      {error && <p className="mt-2 text-[12px] text-red-600">{error}</p>}
+      <div className="mt-3 flex justify-end">
+        <button type="button" onClick={approve} disabled={busy} className="flex items-center gap-2 rounded-lg bg-[#1e7b3a] px-4 py-2 text-[13px] font-semibold text-white hover:opacity-90 disabled:opacity-60">
+          {busy ? <Loader2 size={14} className="animate-spin" /> : <CalendarCheck size={14} />}
+          {now.scheduled ? 'Move and notify' : 'Approve and notify'}
+        </button>
+      </div>
+    </section>
+  )
+}
+
+/**
  * One seva, opened at the side: its words on the website (with a preview of the card), the devotee and the account it
  * belongs to, and the money. With no seva given it records a new one received outside the website.
  */
-export function SevaDrawer({ seva, users, kinds, onClose, onSaved }: { seva: Seva | null; users: AdminUser[] | null; kinds: SevaKind[]; onClose: () => void; onSaved: () => void }) {
+export function SevaDrawer({ seva, users, kinds, all = [], onClose, onSaved }: { seva: Seva | null; users: AdminUser[] | null; kinds: SevaKind[]; all?: Seva[]; onClose: () => void; onSaved: () => void }) {
   const toast = useToast()
   const isNew = !seva
   const online = Boolean(seva) && seva?.source !== 'manual'
@@ -186,6 +304,8 @@ export function SevaDrawer({ seva, users, kinds, onClose, onSaved }: { seva: Sev
         </header>
 
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
+          {/* first: when the seva is done, for the team to set and approve */}
+          {seva && seva.status === 'paid' && <Schedule seva={seva} all={all} onDone={onSaved} />}
           <Section title="Devotee" note="Link the account to put this seva, and its receipt, on the person's profile.">
             <div className="col-span-2">
               <AccountPicker users={users} value={form.userId} fallbackName={seva?.accountName} onChoose={chooseAccount} />

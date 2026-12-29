@@ -8,6 +8,7 @@ import { SEVA_KINDS, amountOf, dateOf, howPaid, kindTitle, websiteCard } from '.
 import { cardsWith } from '../../lib/sevaCards'
 import { formatDate } from '../../lib/format'
 import { SevaDrawer } from '../../components/sevas/SevaDrawer'
+import { longDay, rangeWords, waitingToSchedule, whenOf } from '../../lib/sevaSchedule'
 import { DocumentPreview } from '../../components/payments/DocumentPreview'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { Loader } from '../../components/ui/Loader'
@@ -54,7 +55,7 @@ function downloadCsv(rows: Seva[]) {
     const s = String(v ?? '')
     return `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`
   }
-  const head = ['Date', 'Devotee', 'Email', 'Phone', 'City', 'Seva', 'In the name of', 'Amount', 'Paid by', 'Status', 'Reference', 'On website']
+  const head = ['Date', 'Devotee', 'Email', 'Phone', 'City', 'Seva', 'In the name of', 'Amount', 'Paid by', 'Status', 'Reference', 'On website', 'Seva day', 'Seva time', 'Seva day status']
   const body = rows.map((s) => [
     new Date(dateOf(s)).toLocaleDateString('en-CA'),
     s.donorName,
@@ -68,6 +69,9 @@ function downloadCsv(rows: Seva[]) {
     statusStyle[s.status].label,
     s.source === 'manual' ? s.reference : s.razorpayPaymentId,
     s.status === 'paid' && s.showOnSite !== false ? 'Yes' : 'No',
+    whenOf(s).date,
+    whenOf(s).date ? rangeWords(whenOf(s).time) : '',
+    whenOf(s).date ? (whenOf(s).scheduled ? 'Scheduled' : 'Asked') : '',
   ])
   const blob = new Blob(['﻿' + [head, ...body].map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
@@ -95,6 +99,7 @@ export function Sevas() {
   const [status, setStatus] = useState('paid')
   const [paidBy, setPaidBy] = useState('')
   const [site, setSite] = useState('')
+  const [when, setWhen] = useState('')
   // the page belongs to the filters it was chosen under: changing a filter starts again at the first page
   const [paging, setPaging] = useState({ for: '', page: 1 })
   const [open, setOpen] = useState<{ seva: Seva | null } | null>(null)
@@ -142,11 +147,12 @@ export function Sevas() {
         (!kind || (kind === 'other' ? !s.sevaType : s.sevaType === kind)) &&
         (!paidBy || (paidBy === 'manual' ? s.source === 'manual' : s.source !== 'manual')) &&
         (!site || (s.status === 'paid' && (s.showOnSite !== false) === (site === 'shown'))) &&
+        (!when || (when === 'waiting' ? waitingToSchedule(s) : s.scheduleStatus === 'scheduled')) &&
         (!q || [s.donorName, s.email, s.phone, s.city, s.cause, s.publicTitle, s.publicName, s.dedicatedTo, s.accountName, s.reference, s.razorpayPaymentId].some((v) => v?.toLowerCase().includes(q))),
     )
-  }, [items, search, kind, status, paidBy, site])
+  }, [items, search, kind, status, paidBy, site, when])
 
-  const filters = JSON.stringify([search, kind, status, paidBy, site])
+  const filters = JSON.stringify([search, kind, status, paidBy, site, when])
   const page = paging.for === filters ? paging.page : 1
   const setPage = (n: number) => setPaging({ for: filters, page: n })
 
@@ -204,6 +210,9 @@ export function Sevas() {
         <Kpi label="This month" value={rupees(sum(thisMonth))} hint={`${thisMonth.length} seva${thisMonth.length === 1 ? '' : 's'}`} />
         <Kpi label="Shown on the website" value={String(onSite.length)} hint="The latest 20 appear there" />
         <Kpi label="Not completed" value={String(items.length - received.length)} hint="Started online, not paid" />
+        <button type="button" onClick={() => setWhen(when === 'waiting' ? '' : 'waiting')} className="text-left">
+          <Kpi label="Waiting to schedule" value={String(items.filter(waitingToSchedule).length)} hint="A day asked for: set it and approve" />
+        </button>
       </div>
 
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-card-border-alt bg-white p-5">
@@ -215,6 +224,7 @@ export function Sevas() {
         <Filter label="Status" value={status} onChange={setStatus} options={[['paid', 'Received'], ['open', 'Not completed'], ['', 'All']]} />
         <Filter label="Paid" value={paidBy} onChange={setPaidBy} options={[['', 'All'], ['online', 'Online'], ['manual', 'Recorded by team']]} />
         <Filter label="Website" value={site} onChange={setSite} options={[['', 'All'], ['shown', 'Shown'], ['hidden', 'Hidden']]} />
+        <Filter label="Seva day" value={when} onChange={setWhen} options={[['', 'All'], ['waiting', 'Waiting to schedule'], ['scheduled', 'Scheduled']]} />
         <div className="ml-auto flex gap-3">
           <button type="button" onClick={() => downloadCsv(shown)} disabled={shown.length === 0} className="flex items-center gap-2 rounded-lg border border-card-border-alt px-4 py-2 text-[13px] font-semibold text-heading hover:bg-search-bg disabled:opacity-50">
             <Download size={14} /> Export
@@ -226,13 +236,14 @@ export function Sevas() {
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-card-border-alt bg-white">
-        <table className="w-full min-w-[920px] text-left text-[13px] text-body">
+        <table className="w-full min-w-[1040px] text-left text-[13px] text-body">
           <thead className="border-b border-card-border-alt bg-[#f5ede0] text-[12px] uppercase">
             <tr>
               <th className="px-5 py-3.5 font-bold">Devotee</th>
               <th className="px-3 py-3.5 font-bold">Seva</th>
               <th className="px-3 py-3.5 text-right font-bold">Amount</th>
               <th className="px-3 py-3.5 font-bold">Date</th>
+              <th className="px-3 py-3.5 font-bold">Seva day</th>
               <th className="px-3 py-3.5 font-bold">Status</th>
               <th className="px-3 py-3.5 font-bold">On website</th>
               <th className="px-5 py-3.5 text-right font-bold">Actions</th>
@@ -264,6 +275,19 @@ export function Sevas() {
                   <td className="px-3 py-3 whitespace-nowrap">
                     {formatDate(dateOf(s))}
                     <span className="block text-[11px] text-muted">{howPaid(s)}</span>
+                  </td>
+                  <td className="px-3 py-3 whitespace-nowrap">
+                    {(() => {
+                      const w = whenOf(s)
+                      if (!w.date) return <span className="text-[11px] text-muted">—</span>
+                      return (
+                        <button type="button" onClick={() => setOpen({ seva: s })} className="text-left">
+                          <span className="block font-semibold text-heading">{longDay(w.date)}</span>
+                          <span className="block text-[11px] text-muted">{rangeWords(w.time)}</span>
+                          <span className={`mt-0.5 inline-flex rounded px-1.5 py-0.5 text-[10px] font-semibold ${w.scheduled ? 'bg-[#eaf7ee] text-[#1e7b3a]' : 'bg-[#fff4dc] text-[#8a5a00]'}`}>{w.scheduled ? 'Scheduled' : 'Asked · set it'}</span>
+                        </button>
+                      )
+                    })()}
                   </td>
                   <td className="px-3 py-3">
                     <span className={`inline-flex rounded-md px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap ${statusStyle[s.status].cls}`}>{statusStyle[s.status].label}</span>
@@ -329,6 +353,7 @@ export function Sevas() {
           seva={open.seva}
           users={users}
           kinds={kinds}
+          all={items}
           onClose={close}
           onSaved={() => {
             setOpen(null)
