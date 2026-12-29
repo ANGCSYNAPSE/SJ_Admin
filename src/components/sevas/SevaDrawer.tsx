@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { DateTimePicker } from '../ui/DateTimePicker'
 import { CalendarCheck, Loader2, Lock, X } from 'lucide-react'
-import { editSeva, recordSeva, scheduleSeva, type Seva, type SevaChanges, type SevaMethod } from '../../api/sevas'
+import { editSeva, recordSeva, scheduleSeva, type Seva, type SevaChanges, type SevaMethod, type SevaSlot, type SevaSlots } from '../../api/sevas'
 import { SEVA_SLOTS, longDay, rangeWords, whenOf } from '../../lib/sevaSchedule'
+
+const STARTER: SevaSlot[] = SEVA_SLOTS.map((time) => ({ time, label: '', capacity: 0 }))
 import { apiErrorMessage, apiFieldErrors } from '../../api/client'
 import type { AdminUser } from '../../types/api'
 import { METHODS, amountOf, dateOf, kindTitle, websiteCard, type SevaKind } from '../../lib/sevas'
@@ -104,12 +106,12 @@ function Asked({ seva }: { seva: Seva }) {
  * The day and time of a seva. Nothing a devotee asks for is refused: the team sets the final day and time here (any day and
  * range, to balance the sevas of a day, with the others already on that day in view) and approves it, which tells them.
  */
-function Schedule({ seva, all, onDone }: { seva: Seva; all: Seva[]; onDone: () => void }) {
+function Schedule({ seva, all, slots, onDone }: { seva: Seva; all: Seva[]; slots: SevaSlot[]; onDone: () => void }) {
   const toast = useToast()
   const asked = whenOf({ ...seva, scheduleStatus: null })
   const now = whenOf(seva)
   const [date, setDate] = useState(now.date ?? today())
-  const startTime = now.time && now.time !== 'any' ? now.time : '09:00-12:00'
+  const startTime = now.time && now.time !== 'any' ? now.time : (slots[0]?.time ?? '09:00-12:00')
   const [from, setFrom] = useState(startTime.slice(0, 5))
   const [to, setTo] = useState(startTime.slice(6))
   const [note, setNote] = useState(seva.scheduleNote ?? '')
@@ -167,19 +169,25 @@ function Schedule({ seva, all, onDone }: { seva: Seva; all: Seva[]; onDone: () =
         </Field>
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5">
-        {SEVA_SLOTS.map((slot) => (
-          <button
-            key={slot}
-            type="button"
-            onClick={() => {
-              setFrom(slot.slice(0, 5))
-              setTo(slot.slice(6))
-            }}
-            className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${slot === time ? 'border-orange bg-orange text-white' : 'border-card-border-alt text-heading hover:border-orange'}`}
-          >
-            {rangeWords(slot)}
-          </button>
-        ))}
+        {slots.map((slot) => {
+          const inIt = sameDay.filter(({ w }) => w.time === slot.time).length
+          const full = slot.capacity > 0 && inIt >= slot.capacity
+          return (
+            <button
+              key={slot.time}
+              type="button"
+              onClick={() => {
+                setFrom(slot.time.slice(0, 5))
+                setTo(slot.time.slice(6))
+              }}
+              className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${slot.time === time ? 'border-orange bg-orange text-white' : full ? 'border-red-200 bg-red-50 text-red-700 hover:border-orange' : 'border-card-border-alt text-heading hover:border-orange'}`}
+            >
+              {slot.label ? `${slot.label} · ` : ''}
+              {rangeWords(slot.time)}
+              <span className="ml-1 opacity-80">{slot.capacity ? `(${inIt}/${slot.capacity})` : inIt ? `(${inIt})` : ''}</span>
+            </button>
+          )
+        })}
       </div>
 
       <div className="mt-3 rounded-lg bg-[#fffaf1] p-3">
@@ -220,7 +228,7 @@ function Schedule({ seva, all, onDone }: { seva: Seva; all: Seva[]; onDone: () =
  * One seva, opened at the side: its words on the website (with a preview of the card), the devotee and the account it
  * belongs to, and the money. With no seva given it records a new one received outside the website.
  */
-export function SevaDrawer({ seva, users, kinds, all = [], onClose, onSaved }: { seva: Seva | null; users: AdminUser[] | null; kinds: SevaKind[]; all?: Seva[]; onClose: () => void; onSaved: () => void }) {
+export function SevaDrawer({ seva, users, kinds, all = [], slots, onClose, onSaved }: { seva: Seva | null; users: AdminUser[] | null; kinds: SevaKind[]; all?: Seva[]; slots?: SevaSlots | null; onClose: () => void; onSaved: () => void }) {
   const toast = useToast()
   const isNew = !seva
   const online = Boolean(seva) && seva?.source !== 'manual'
@@ -305,7 +313,7 @@ export function SevaDrawer({ seva, users, kinds, all = [], onClose, onSaved }: {
 
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
           {/* first: when the seva is done, for the team to set and approve */}
-          {seva && seva.status === 'paid' && <Schedule seva={seva} all={all} onDone={onSaved} />}
+          {seva && seva.status === 'paid' && <Schedule seva={seva} all={all} slots={(seva.sevaType && slots?.[seva.sevaType]) || slots?.default || STARTER} onDone={onSaved} />}
           <Section title="Devotee" note="Link the account to put this seva, and its receipt, on the person's profile.">
             <div className="col-span-2">
               <AccountPicker users={users} value={form.userId} fallbackName={seva?.accountName} onChoose={chooseAccount} />

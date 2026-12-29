@@ -116,3 +116,21 @@ export async function scheduleSeva(id: string, input: { date: string; time: stri
   const { data } = await api.post<ApiEnvelope<Seva>>(`/admin/donations/${id}/schedule`, input)
   return { seva: data.data, message: data.message }
 }
+
+/** One of the team's time slots: a range, a short name, and how many sevas it takes (0 = no limit). */
+export interface SevaSlot {
+  time: string
+  label: string
+  capacity: number
+}
+/** Every seva's slots: "default" for sevas without their own list, and one list per seva slug that has its own. */
+export type SevaSlots = Record<string, SevaSlot[]>
+
+export async function fetchSevaSlots() {
+  return (await api.get<ApiEnvelope<SevaSlots>>('/admin/donations/slots')).data.data
+}
+
+/** Saves one seva's slots ("default" for all the others). An empty list for a seva makes it use the default again. */
+export async function saveSevaSlots(key: string, slots: SevaSlot[]) {
+  return (await api.put<ApiEnvelope<SevaSlots>>(`/admin/donations/slots/${key}`, { slots })).data.data
+}

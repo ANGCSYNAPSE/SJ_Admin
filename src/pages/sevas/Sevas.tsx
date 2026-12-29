@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ChevronDown, Download, Loader2, Pencil, Plus, ReceiptText, Search, Trash2 } from 'lucide-react'
-import { editSeva, fetchSevaCardChanges, fetchSevaReceipt, fetchSevas, removeSeva, type Seva } from '../../api/sevas'
+import { ChevronDown, Clock, Download, Loader2, Pencil, Plus, ReceiptText, Search, Trash2 } from 'lucide-react'
+import { editSeva, fetchSevaCardChanges, fetchSevaReceipt, fetchSevaSlots, fetchSevas, removeSeva, type Seva, type SevaSlots } from '../../api/sevas'
+import { SlotsDialog } from '../../components/sevas/SlotsDialog'
 import { fetchUsers } from '../../api/users'
 import { apiErrorMessage } from '../../api/client'
 import type { AdminUser } from '../../types/api'
@@ -106,6 +107,8 @@ export function Sevas() {
   const [receipt, setReceipt] = useState<Seva | null>(null)
   const [deleting, setDeleting] = useState<Seva | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const [slots, setSlots] = useState<SevaSlots | null>(null)
+  const [editingSlots, setEditingSlots] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -120,6 +123,13 @@ export function Sevas() {
       cancelled = true
     }
   }, [reload])
+
+  // The team's time slots, for scheduling sevas into them.
+  useEffect(() => {
+    fetchSevaSlots()
+      .then(setSlots)
+      .catch(() => setSlots(null))
+  }, [])
 
   // The accounts, for linking a seva to a person.
   useEffect(() => {
@@ -226,6 +236,9 @@ export function Sevas() {
         <Filter label="Website" value={site} onChange={setSite} options={[['', 'All'], ['shown', 'Shown'], ['hidden', 'Hidden']]} />
         <Filter label="Seva day" value={when} onChange={setWhen} options={[['', 'All'], ['waiting', 'Waiting to schedule'], ['scheduled', 'Scheduled']]} />
         <div className="ml-auto flex gap-3">
+          <button type="button" onClick={() => setEditingSlots(true)} className="flex items-center gap-2 rounded-lg border border-orange px-4 py-2 text-[13px] font-semibold text-orange hover:bg-[#fff7ec]">
+            <Clock size={14} /> Time slots
+          </button>
           <button type="button" onClick={() => downloadCsv(shown)} disabled={shown.length === 0} className="flex items-center gap-2 rounded-lg border border-card-border-alt px-4 py-2 text-[13px] font-semibold text-heading hover:bg-search-bg disabled:opacity-50">
             <Download size={14} /> Export
           </button>
@@ -354,6 +367,7 @@ export function Sevas() {
           users={users}
           kinds={kinds}
           all={items}
+          slots={slots}
           onClose={close}
           onSaved={() => {
             setOpen(null)
@@ -361,6 +375,7 @@ export function Sevas() {
           }}
         />
       )}
+      {editingSlots && <SlotsDialog kinds={kinds} onClose={() => setEditingSlots(false)} onSaved={setSlots} />}
       {receipt && <DocumentPreview title="Seva receipt" fileName={`Shyam-Jagat-Receipt-SJ-DON-${receipt.id.replace(/-/g, '').slice(0, 8).toUpperCase()}`} load={() => fetchSevaReceipt(receipt.id)} onClose={() => setReceipt(null)} />}
       {deleting && (
         <ConfirmDialog
