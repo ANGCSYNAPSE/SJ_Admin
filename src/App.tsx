@@ -1,3 +1,5 @@
+import { ProfileForms } from './pages/roles/ProfileForms'
+import { RoleRequests } from './components/verification/RoleRequests'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AdminLayout } from './components/layout/AdminLayout'
 import { ProtectedRoute } from './components/ProtectedRoute'
@@ -73,7 +75,14 @@ function App() {
           <Route path="/users/:id/edit" element={<UserForm />} />
           <Route path="/registrations" element={<Registrations key="all" />} />
           {categoryPages.map(({ path, types }) => (
-            <Route key={path} path={path} element={<Registrations key={path} types={types} />} />
+            <Route key={path} path={path} element={path === '/artists' ? (
+              <div className="flex flex-col gap-5">
+                <ProfileForms artistsOnly />
+                <h2 className="font-semibold">Artist applications and custom role requests</h2>
+                <RoleRequests artistsOnly view="all" />
+                <Registrations key={path} types={types} />
+              </div>
+            ) : <Registrations key={path} types={types} />} />
           ))}
           <Route path="/contact-inquiries" element={<ContactInquiries />} />
           <Route path="/referrals" element={<Referrals />} />

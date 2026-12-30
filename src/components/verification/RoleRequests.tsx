@@ -1,3 +1,4 @@
+import { useAuth } from '../../context/AuthContext'
 import { resolveUploadUrl } from '../../api/client'
 import { useCallback, useEffect, useState } from 'react'
 import { Check, Eye, Loader2, X } from 'lucide-react'
@@ -32,7 +33,8 @@ const Chip = ({ status }: { status: string }) => {
 }
 const inView = (status: string, view: RoleView) => view === 'all' || (view === 'pending' ? status === 'pending' : status === 'approved')
 
-export function RoleRequests({ view = 'pending', onCounts }: { view?: RoleView; onCounts?: (c: RoleCounts) => void }) {
+export function RoleRequests({ view = 'pending', onCounts, artistsOnly }: { artistsOnly?: boolean; view?: RoleView; onCounts?: (c: RoleCounts) => void }) {
+  const { user } = useAuth()
   const toast = useToast()
   const [rows, setRows] = useState<RegistrationRow[] | null>(null)
   const [custom, setCustom] = useState<CustomRoleRequest[]>([])
@@ -44,7 +46,7 @@ export function RoleRequests({ view = 'pending', onCounts }: { view?: RoleView; 
     Promise.all([
       fetchRegistrations(),
       // a server without custom roles yet: just none
-      fetchCustomRoles('all').catch(() => [] as CustomRoleRequest[]),
+      fetchCustomRoles('all'),
     ])
       .then(([all, mine]) => {
         const regs = [...all].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))
@@ -100,8 +102,8 @@ export function RoleRequests({ view = 'pending', onCounts }: { view?: RoleView; 
   if (error) return <p className="text-sm text-red-600">{error}</p>
   if (!rows) return <Loader />
   const openRow = rows.find((r) => r.id === openId)
-  const shownRows = rows.filter((r) => inView(r.status, view))
-  const shownCustom = custom.filter((r) => inView(r.status, view))
+  const shownRows = artistsOnly ? [] : rows.filter((r) => inView(r.status, view))
+  const shownCustom = custom.filter((r) => (!artistsOnly || r.artistGroup !== false) && inView(r.status, view))
 
   return (
     <div className="overflow-x-auto rounded-xl border border-card-border-alt bg-white">
@@ -187,7 +189,8 @@ export function RoleRequests({ view = 'pending', onCounts }: { view?: RoleView; 
                   <button type="button" disabled={busy === r.id} onClick={() => decideCustom(r, 'decline')} className="flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 font-semibold text-red-700 disabled:opacity-60">
                     <X size={13} /> Decline
                   </button>
-                  <button type="button" disabled={busy === r.id} onClick={() => decideCustom(r, 'approve')} className="flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 font-semibold text-white disabled:opacity-60">
+                  {user?.admin?.superAdmin !== false && !r.submission && <Link className="rounded-lg bg-orange px-3 py-2 text-xs font-semibold text-white" to={`/roles?request=${r.id}&role=${encodeURIComponent(r.role)}`}>{r.assignedFormId ? 'Form sent · Edit' : 'Create form'}</Link>}
+                  <button type="button" disabled={busy === r.id || !!r.assignedFormId} onClick={() => decideCustom(r, 'approve')} className="flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 font-semibold text-white disabled:opacity-60">
                     {busy === r.id ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Approve
                   </button>
                   </>}
@@ -222,9 +225,10 @@ function Submission({ data }: { data: NonNullable<CustomRoleRequest['submission'
           <div key={index} className="mt-3">
             <p className="font-semibold">{f.label}</p>
             {Array.isArray(answer) ? answer.map((value, i) => {
+              if (typeof value !== 'string' && value.start) return <p key={i}>{value.date} · {value.start} – {value.end} IST</p>
               if (typeof value !== 'string') return <p key={i}>{value.date} · {value.name} · {value.place}</p>
-              if (f.type === 'photos' || f.type === 'videos') {
-                return <a key={i} className="block underline" target="_blank" rel="noreferrer" href={resolveUploadUrl(value) ?? undefined}>Open {f.type === 'photos' ? 'photo' : 'video'} {i + 1}</a>
+              if (['photo','photos','work','videos','document'].includes(f.type)) {
+                return <a key={i} className="block underline" target="_blank" rel="noreferrer" href={resolveUploadUrl(value) ?? undefined}>Open file {i + 1}</a>
               }
               return <p key={i}>{value}</p>
             }) : <p className="whitespace-pre-wrap">{answer === true ? 'Yes' : answer || '—'}</p>}

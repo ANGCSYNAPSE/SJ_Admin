@@ -7,9 +7,11 @@ export interface CustomRoleRequest {
   userId: string
   role: string
   about: string
+  assignedFormId?: string
+  artistGroup?: boolean
   submission?: {
     fields: { label: string; type: string }[]
-    answers: (string | boolean | string[] | { name: string; date: string; place: string }[] | null)[]
+    answers: (string | boolean | string[] | { name: string; date: string; place: string; start?: string; end?: string }[] | null)[]
     shareMedia: boolean
   }
   status: 'pending' | 'approved' | 'rejected' | 'cancelled'
