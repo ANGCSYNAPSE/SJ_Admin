@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { DateTimePicker } from '../ui/DateTimePicker'
 import { CalendarCheck, Loader2, Lock, X } from 'lucide-react'
 import { editSeva, recordSeva, scheduleSeva, type Seva, type SevaChanges, type SevaMethod, type SevaSlot, type SevaSlots } from '../../api/sevas'
-import { SEVA_SLOTS, longDay, rangeWords, whenOf } from '../../lib/sevaSchedule'
+import { SEVA_SLOTS, addDays, countDays, indiaDay, longDay, rangeWords, whenOf } from '../../lib/sevaSchedule'
 
 const STARTER: SevaSlot[] = SEVA_SLOTS.map((time) => ({ time, label: '', capacity: 0 }))
 import { apiErrorMessage, apiFieldErrors } from '../../api/client'
@@ -12,7 +12,7 @@ import { formatDate } from '../../lib/format'
 import { useToast } from '../ui/Toast'
 import { AccountPicker } from './AccountPicker'
 
-const today = () => new Date().toLocaleDateString('en-CA')
+const today = () => indiaDay(new Date().toISOString())
 const input = 'w-full rounded-lg border border-card-border-alt bg-white px-3 py-2 text-[13px] text-heading placeholder:text-muted focus:border-orange focus:outline-none disabled:bg-search-bg disabled:text-muted'
 
 const startWith = (s: Seva | null) => ({
@@ -74,10 +74,11 @@ function Check({ checked, onChange, label, hint }: { checked: boolean; onChange:
 
 /** What the devotee asked for while giving; read only, for the team to act on. */
 function Asked({ seva }: { seva: Seva }) {
+  const dates = seva.preferredDates?.length ? seva.preferredDates : seva.preferredDate ? [seva.preferredDate] : []
   const rows: [string, string | null | undefined][] = [
     ['Occasion', seva.occasion],
-    ['Preferred date', seva.preferredDate ? formatDate(seva.preferredDate.slice(0, 10) + 'T12:00:00') : null],
-    ['Preferred time', seva.preferredDate ? rangeWords(seva.preferredTime) : null],
+    ['Preferred dates', dates.length ? dates.length === 1 ? formatDate(dates[0].slice(0, 10) + 'T12:00:00') : `${dates.length} days · ${longDay(dates[0].slice(0, 10))} – ${longDay(dates[dates.length - 1].slice(0, 10))}` : null],
+    ['Preferred time', dates.length ? rangeWords(seva.preferredTime) : null],
     ['Instructions', seva.instructions],
     ['Gotra', seva.gotra],
     ['Wants to attend', seva.attend],
@@ -110,7 +111,13 @@ function Schedule({ seva, all, slots, onDone }: { seva: Seva; all: Seva[]; slots
   const toast = useToast()
   const asked = whenOf({ ...seva, scheduleStatus: null })
   const now = whenOf(seva)
-  const [date, setDate] = useState(now.date ?? today())
+  const [dates, setDates] = useState<string[]>(now.dates.length ? now.dates : [today()])
+  const [dateDraft, setDateDraft] = useState('')
+  const [rangeStart, setRangeStart] = useState(now.date ?? today())
+  const [rangeEnd, setRangeEnd] = useState(now.dates.at(-1) ?? today())
+  const [viewDay, setViewDay] = useState('')
+  const date = dates.includes(viewDay) ? viewDay : dates[0] ?? ''
+  const rangeCount = countDays(rangeStart, rangeEnd)
   const startTime = now.time && now.time !== 'any' ? now.time : (slots[0]?.time ?? '09:00-12:00')
   const [from, setFrom] = useState(startTime.slice(0, 5))
   const [to, setTo] = useState(startTime.slice(6))
@@ -121,17 +128,19 @@ function Schedule({ seva, all, slots, onDone }: { seva: Seva; all: Seva[]; slots
 
   // the other sevas of the same kind on the chosen day, in time order
   const sameDay = all
-    .filter((s) => s.id !== seva.id && s.status === 'paid' && (s.sevaType ?? '') === (seva.sevaType ?? '') && whenOf(s).date === date)
+    .filter((s) => s.id !== seva.id && s.status === 'paid' && s.sevaType === seva.sevaType)
     .map((s) => ({ s, w: whenOf(s) }))
+    .filter(({ w }) => w.dates.includes(date))
     .sort((a, b) => (a.w.time ?? '').localeCompare(b.w.time ?? ''))
 
   async function approve() {
     setError('')
-    if (!date) return setError('Choose the day.')
-    if (!(from < to)) return setError('The start time must be before the end time.')
+    if (!dates.length) return setError('Choose at least one day.')
+    if (countDays(dates[0], dates[dates.length - 1]) > 366) return setError('Choose days within a 366-day period.')
+    if (!from || !to || from >= to) return setError('The start time must be before the end time.')
     setBusy(true)
     try {
-      const { message } = await scheduleSeva(seva.id, { date, time, note: note.trim() || undefined })
+      const { message } = await scheduleSeva(seva.id, { dates, time, note: note.trim() || undefined })
       toast.success(message || 'Scheduled.')
       onDone()
     } catch (e) {
@@ -148,26 +157,62 @@ function Schedule({ seva, all, slots, onDone }: { seva: Seva; all: Seva[]; slots
           <CalendarCheck size={16} className="text-orange" /> Day and time of the seva
         </h3>
         <span className={`rounded-md px-2.5 py-1 text-[11px] font-semibold ${now.scheduled ? 'bg-[#eaf7ee] text-[#1e7b3a]' : asked.date ? 'bg-[#fff4dc] text-[#8a5a00]' : 'bg-search-bg text-muted'}`}>
-          {now.scheduled ? `Scheduled · ${longDay(now.date!)}, ${rangeWords(now.time)}` : asked.date ? 'Waiting for the team' : 'No day asked'}
+          {now.scheduled ? `Scheduled · ${now.dates.length} day${now.dates.length === 1 ? '' : 's'} · ${rangeWords(now.time)}` : asked.date ? 'Waiting for the team' : 'No day asked'}
         </span>
       </div>
       {asked.date && (
         <p className="mt-1.5 text-[12px] text-muted">
-          They asked for <b className="text-heading">{longDay(asked.date)}, {rangeWords(asked.time)}</b>. You may keep it or move it to balance the day.
+          They asked for <b className="text-heading">{asked.dates.length} day{asked.dates.length === 1 ? '' : 's'} · {rangeWords(asked.time)}</b>. You may keep them or change the dates and time.
         </p>
       )}
 
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Field label="Day *">
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={input} />
+        <Field label="Add a day">
+          <input
+            type="date"
+            value={dateDraft}
+            onChange={(e) => {
+              const next = e.target.value
+              setDateDraft('')
+              if (next) setDates((current) => [...new Set([...current, next])].sort())
+            }}
+            className={input}
+          />
         </Field>
-        <Field label="From *">
+        <Field label="From (IST)">
           <input type="time" value={from} onChange={(e) => setFrom(e.target.value)} className={input} />
         </Field>
-        <Field label="To *">
+        <Field label="To (IST)">
           <input type="time" value={to} onChange={(e) => setTo(e.target.value)} className={input} />
         </Field>
       </div>
+      <div className="mt-3 flex flex-wrap items-end gap-2">
+        <Field label="First day of range">
+          <input type="date" value={rangeStart} onChange={(e) => setRangeStart(e.target.value)} className={input} />
+        </Field>
+        <Field label="Last day of range">
+          <input type="date" value={rangeEnd} min={rangeStart} max={rangeStart ? addDays(rangeStart, 365) : undefined} onChange={(e) => setRangeEnd(e.target.value)} className={input} />
+        </Field>
+        <button type="button" disabled={!(rangeCount >= 1 && rangeCount <= 366)}
+          onClick={() => setDates(Array.from({ length: rangeCount }, (_, index) => addDays(rangeStart, index)))}
+          className="rounded-lg border border-card-border px-3 py-2 text-xs font-semibold text-heading disabled:opacity-50">
+          Use date range
+        </button>
+      </div>
+      {dates.length > 0 && (
+        <details className="mt-2 text-xs text-heading">
+          <summary className="cursor-pointer font-semibold">
+            {dates.length} selected · {longDay(dates[0])}{dates.length > 1 && ` – ${longDay(dates[dates.length - 1])}`}
+          </summary>
+          <div className="mt-2 flex max-h-36 flex-wrap gap-1.5 overflow-auto">
+            {dates.map((day) => (
+              <button key={day} type="button" onClick={() => setDates((current) => current.filter((value) => value !== day))} className="rounded-full bg-[#fff4dc] px-2.5 py-1 text-[11px] font-semibold text-[#8a5a00]" aria-label={`Remove ${longDay(day)}`}>
+                {longDay(day)} ×
+              </button>
+            ))}
+          </div>
+        </details>
+      )}
       <div className="mt-2 flex flex-wrap gap-1.5">
         {slots.map((slot) => {
           const inIt = sameDay.filter(({ w }) => w.time === slot.time).length
@@ -191,6 +236,13 @@ function Schedule({ seva, all, slots, onDone }: { seva: Seva; all: Seva[]; slots
       </div>
 
       <div className="mt-3 rounded-lg bg-[#fffaf1] p-3">
+        {dates.length > 1 && (
+          <Field label="View bookings on">
+            <select value={date} onChange={(e) => setViewDay(e.target.value)} className={input}>
+              {dates.map((day) => <option key={day} value={day}>{longDay(day)}</option>)}
+            </select>
+          </Field>
+        )}
         <p className="text-[11px] font-semibold uppercase text-muted">{`Already on ${date ? longDay(date) : 'that day'} (${sameDay.length})`}</p>
         {sameDay.length === 0 ? (
           <p className="mt-1 text-[12px] text-muted">No other seva of this kind on that day.</p>

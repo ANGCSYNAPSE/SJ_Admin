@@ -16,6 +16,7 @@ export const SEVA_KINDS: [string, string][] = [
   ['ambulance', 'Ambulance'],
   ['shauchalay', 'Shauchalay (toilets)'],
   ['event-seva', 'Seva at an event'],
+  ['your-choice', 'Seva of Own Wish'],
   ['other', 'Other'],
 ]
 export const sevaKind = (slug: string) => SEVA_KINDS.find(([k]) => k === slug)?.[1] ?? slug
@@ -38,6 +39,7 @@ export interface SevaActivity {
   imageUrl: string | null
   contact: string | null
   status: ActivityStatus
+  recurrence: { frequency: 'daily'; occurrences: number; time: string } | null
   phase: 'upcoming' | 'live' | 'ended' | 'cancelled'
   taken: number
   verified: number

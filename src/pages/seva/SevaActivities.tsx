@@ -1,3 +1,4 @@
+import { indiaDay, longDay, rangeWords } from '../../lib/sevaSchedule'
 import { useEffect, useState } from 'react'
 import { Ban, Check, Loader2, Pencil, Plus, Search, Trash2, Undo2, Users } from 'lucide-react'
 import { apiErrorMessage, resolveUploadUrl } from '../../api/client'
@@ -136,7 +137,12 @@ function ActivitiesPanel({ onPeople }: { onPeople: (a: SevaActivity) => void }) 
                     </div>
                   </td>
                   <td className="px-4 py-3 text-[12px]">
-                    {when(a.startsAt)}
+                    {a.recurrence && a.endsAt ? (
+                      <>
+                        {longDay(indiaDay(a.startsAt))} – {longDay(indiaDay(a.endsAt))}
+                        <p>{a.recurrence.occurrences} days · {rangeWords(a.recurrence.time)} IST</p>
+                      </>
+                    ) : when(a.startsAt)}
                     <p className="text-[11px] text-muted">{PHASE[a.phase]}</p>
                   </td>
                   <td className="px-4 py-3 text-[12px]">

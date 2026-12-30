@@ -1,3 +1,4 @@
+import { resolveUploadUrl } from '../../api/client'
 import { useCallback, useEffect, useState } from 'react'
 import { Check, Eye, Loader2, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -170,11 +171,11 @@ export function RoleRequests({ view = 'pending', onCounts }: { view?: RoleView; 
                 {r.phone && <p className="text-muted">{r.phone}</p>}
               </td>
               <td className="px-4 py-3">
-                <span className="rounded-md bg-[#efe9fb] px-2 py-0.5 text-[12px] font-bold text-[#5b3aa6]">Custom: {r.role}</span>
+                <span className="rounded-md bg-[#efe9fb] px-2 py-0.5 text-[12px] font-bold text-[#5b3aa6]">{r.role}</span>
                 <p className="mt-1 text-[12px] text-muted">Asked {formatDate(r.createdAt)}</p>
               </td>
               <td className="px-4 py-3">
-                <p className="max-w-[320px] whitespace-pre-line text-[12px] text-body">{r.about || <span className="text-muted">No details given.</span>}</p>
+                {r.submission ? <Submission data={r.submission} /> : (<p className="max-w-[320px] whitespace-pre-line text-[12px] text-body">{r.about || <span className="text-muted">No details given.</span>}</p>)}
                 {r.adminNote && <p className="mt-1 max-w-[320px] text-[12px] text-muted">Note: {r.adminNote}</p>}
               </td>
               <td className="px-4 py-3">
@@ -206,5 +207,31 @@ export function RoleRequests({ view = 'pending', onCounts }: { view?: RoleView; 
 
       {openRow && <RegistrationDrawer row={openRow} onClose={() => setOpenId(null)} onRowChange={() => load()} onDeleted={() => { setOpenId(null); load() }} />}
     </div>
+  )
+}
+
+
+function Submission({ data }: { data: NonNullable<CustomRoleRequest['submission']> }) {
+  return (
+    <details className="min-w-64 max-w-md whitespace-normal break-words text-sm">
+      <summary className="cursor-pointer font-semibold text-orange">View submitted form</summary>
+      {data.fields.map((f, index) => {
+        const answer = data.answers[index]
+        if (f.type === 'section') return <h4 key={index} className="mt-4 border-b font-bold">{f.label}</h4>
+        return (
+          <div key={index} className="mt-3">
+            <p className="font-semibold">{f.label}</p>
+            {Array.isArray(answer) ? answer.map((value, i) => {
+              if (typeof value !== 'string') return <p key={i}>{value.date} · {value.name} · {value.place}</p>
+              if (f.type === 'photos' || f.type === 'videos') {
+                return <a key={i} className="block underline" target="_blank" rel="noreferrer" href={resolveUploadUrl(value) ?? undefined}>Open {f.type === 'photos' ? 'photo' : 'video'} {i + 1}</a>
+              }
+              return <p key={i}>{value}</p>
+            }) : <p className="whitespace-pre-wrap">{answer === true ? 'Yes' : answer || '—'}</p>}
+          </div>
+        )
+      })}
+      <p className="mt-3 font-semibold">Website media sharing · {data.shareMedia ? 'Allowed after review' : 'No permission'}</p>
+    </details>
   )
 }

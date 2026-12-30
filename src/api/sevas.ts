@@ -23,12 +23,14 @@ export interface Seva {
   city: string | null
   // What the devotee asked for when giving.
   occasion?: string | null
+  preferredDates?: string[] | null
   preferredDate?: string | null
   /** The time range asked for with the day, "12:00-15:00", or "any". */
   preferredTime?: string | null
   /** null: no day asked. "requested": waiting for the team. "scheduled": the team set the day and time below. */
   scheduleStatus?: 'requested' | 'scheduled' | null
   scheduledDate?: string | null
+  scheduledDates?: string[] | null
   scheduledTime?: string | null
   scheduledAt?: string | null
   scheduleNote?: string | null
@@ -112,7 +114,7 @@ export async function fetchSevaReceipt(id: string) {
 }
 
 /** Sets the day and time of a seva and approves it: the devotee is told in their account and by email. */
-export async function scheduleSeva(id: string, input: { date: string; time: string; note?: string }) {
+export async function scheduleSeva(id: string, input: { date?: string; dates?: string[]; time: string; note?: string }) {
   const { data } = await api.post<ApiEnvelope<Seva>>(`/admin/donations/${id}/schedule`, input)
   return { seva: data.data, message: data.message }
 }

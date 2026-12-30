@@ -56,24 +56,27 @@ function downloadCsv(rows: Seva[]) {
     const s = String(v ?? '')
     return `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`
   }
-  const head = ['Date', 'Devotee', 'Email', 'Phone', 'City', 'Seva', 'In the name of', 'Amount', 'Paid by', 'Status', 'Reference', 'On website', 'Seva day', 'Seva time', 'Seva day status']
-  const body = rows.map((s) => [
-    new Date(dateOf(s)).toLocaleDateString('en-CA'),
-    s.donorName,
-    s.email,
-    s.phone,
-    s.city,
-    s.cause,
-    s.dedicatedTo,
-    amountOf(s),
-    howPaid(s),
-    statusStyle[s.status].label,
-    s.source === 'manual' ? s.reference : s.razorpayPaymentId,
-    s.status === 'paid' && s.showOnSite !== false ? 'Yes' : 'No',
-    whenOf(s).date,
-    whenOf(s).date ? rangeWords(whenOf(s).time) : '',
-    whenOf(s).date ? (whenOf(s).scheduled ? 'Scheduled' : 'Asked') : '',
-  ])
+  const head = ['Date', 'Devotee', 'Email', 'Phone', 'City', 'Seva', 'In the name of', 'Amount', 'Paid by', 'Status', 'Reference', 'On website', 'Seva dates', 'Seva time', 'Seva schedule status']
+  const body = rows.map((s) => {
+    const schedule = whenOf(s)
+    return [
+      new Date(dateOf(s)).toLocaleDateString('en-CA'),
+      s.donorName,
+      s.email,
+      s.phone,
+      s.city,
+      s.cause,
+      s.dedicatedTo,
+      amountOf(s),
+      howPaid(s),
+      statusStyle[s.status].label,
+      s.source === 'manual' ? s.reference : s.razorpayPaymentId,
+      s.status === 'paid' && s.showOnSite !== false ? 'Yes' : 'No',
+      schedule.dates.join(', '),
+      schedule.date ? rangeWords(schedule.time) : '',
+      schedule.date ? (schedule.scheduled ? 'Scheduled' : 'Asked') : '',
+    ]
+  })
   const blob = new Blob(['﻿' + [head, ...body].map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -295,7 +298,7 @@ export function Sevas() {
                       if (!w.date) return <span className="text-[11px] text-muted">—</span>
                       return (
                         <button type="button" onClick={() => setOpen({ seva: s })} className="text-left">
-                          <span className="block font-semibold text-heading">{longDay(w.date)}</span>
+                          <span className="block font-semibold text-heading">{w.dates.length > 1 ? `${w.dates.length} days from ${longDay(w.date)}` : longDay(w.date)}</span>
                           <span className="block text-[11px] text-muted">{rangeWords(w.time)}</span>
                           <span className={`mt-0.5 inline-flex rounded px-1.5 py-0.5 text-[10px] font-semibold ${w.scheduled ? 'bg-[#eaf7ee] text-[#1e7b3a]' : 'bg-[#fff4dc] text-[#8a5a00]'}`}>{w.scheduled ? 'Scheduled' : 'Asked · set it'}</span>
                         </button>

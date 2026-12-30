@@ -1,3 +1,4 @@
+import { ProfileForms } from "./ProfileForms"
 import { useEffect, useMemo, useState } from 'react'
 import { Loader2, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react'
 import { apiErrorMessage } from '../../api/client'
@@ -81,6 +82,7 @@ export function AdminRoles() {
         </div>
       </section>
 
+      {full && <ProfileForms />}
       {data.accountRoles && data.accountRoles.length > 0 && (
         <section className="flex flex-col rounded-xl border border-card-border-alt bg-white">
           <p className="border-b border-card-border-alt px-5 py-3 font-semibold text-heading">Account roles</p>
