@@ -11,20 +11,16 @@ import { addDays, countDays, indiaDay, longDay, rangeWords } from '../../lib/sev
 const input = 'w-full rounded-lg border border-card-border bg-white px-3 py-2 text-sm text-heading focus:border-orange focus:outline-none'
 const label = 'flex flex-col gap-1 text-[12px] font-semibold text-heading'
 
-/** A moment as the value of a date-and-time field (the browser's own time zone), and back. */
-const toLocal = (iso: string | null) => {
-  if (!iso) return ''
-  const d = new Date(iso)
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
-}
-const fromLocal = (value: string) => (value ? new Date(value).toISOString() : null)
+// Use the same India calendar day for single activities and daily sessions.
+const toLocal = (iso: string | null) => iso ? new Date(Date.parse(iso) + 330 * 60000).toISOString().slice(0, 16) : ''
+const fromLocal = (value: string) => value ? new Date(value + ':00+05:30').toISOString() : null
 /** Adds or edits a seva activity; a new open one can be announced to volunteers or to everyone. */
 export function ActivityForm({ activity, onClose, onSaved }: { activity: SevaActivity | null; onClose: () => void; onSaved: () => void }) {
   const toast = useToast()
   const [form, setForm] = useState<ActivityInput>(() =>
     activity
-      ? { title: activity.title, category: activity.category, description: activity.description, location: activity.location, city: activity.city, startsAt: activity.startsAt, endsAt: activity.endsAt, capacity: activity.capacity, points: activity.points, givesCertificate: activity.givesCertificate, imageUrl: activity.imageUrl, contact: activity.contact, status: activity.status, recurrence: activity.recurrence, announce: 'none' }
-      : { title: '', category: 'annadan', description: '', location: '', city: '', startsAt: '', endsAt: null, capacity: null, points: 10, givesCertificate: true, imageUrl: null, contact: '', status: 'open', recurrence: null, announce: 'volunteers' },
+      ? { title: activity.title, sevaBy: activity.sevaBy, category: activity.category, description: activity.description, location: activity.location, city: activity.city, startsAt: activity.startsAt, endsAt: activity.endsAt, capacity: activity.capacity, points: activity.points, givesCertificate: activity.givesCertificate, imageUrl: activity.imageUrl, contact: activity.contact, status: activity.status, recurrence: activity.recurrence, announce: 'none' }
+      : { title: '', sevaBy: '', category: 'annadan', description: '', location: '', city: '', startsAt: '', endsAt: null, capacity: null, points: 10, givesCertificate: true, imageUrl: null, contact: '', status: 'open', recurrence: null, announce: 'volunteers' },
   )
   const [busy, setBusy] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -97,7 +93,7 @@ export function ActivityForm({ activity, onClose, onSaved }: { activity: SevaAct
           Name
           <input value={form.title} onChange={(e) => set({ title: e.target.value.slice(0, 200) })} placeholder="e.g. Langar at Khatu Shyam Ji, Phalgun Mela" className={input} />
         </label>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <label className={label}>
             Kind of seva
             <select value={form.category} onChange={(e) => set({ category: e.target.value })} className={input}>
@@ -125,13 +121,13 @@ export function ActivityForm({ activity, onClose, onSaved }: { activity: SevaAct
             <>
               <label className={label}>
                 First day
-                <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={input} />
+                <DateTimePicker showSevas clearable={false} value={startDate} onChange={setStartDate} />
               </label>
               <label className={label}>
                 Last day (inclusive)
-                <input type="date" value={endDate} disabled={!startDate} min={startDate ? addDays(startDate, 1) : undefined}
-                  max={startDate ? addDays(startDate, 365) : undefined}
-                  onChange={(e) => set({ recurrence: { ...recurrence, occurrences: e.target.value ? countDays(startDate, e.target.value) : 0 } })} className={input} />
+                <DateTimePicker showSevas alignEnd clearable={false} value={endDate} disabled={!startDate}
+                  min={startDate ? addDays(startDate, 1) : undefined} max={startDate ? addDays(startDate, 365) : undefined}
+                  onChange={(day) => set({ recurrence: { ...recurrence, occurrences: countDays(startDate, day) } })} />
               </label>
               <label className={label}>
                 Number of days
@@ -155,12 +151,12 @@ export function ActivityForm({ activity, onClose, onSaved }: { activity: SevaAct
           ) : (
             <>
               <label className={label}>
-                Starts
-                <DateTimePicker withTime clearable={false} value={startLocal} onChange={(v) => set({ startsAt: fromLocal(v) ?? '' })} />
+                Starts (IST)
+                <DateTimePicker showSevas withTime clearable={false} value={startLocal} onChange={(v) => set({ startsAt: fromLocal(v) ?? '' })} />
               </label>
               <label className={label}>
-                Ends (optional)
-                <DateTimePicker withTime value={toLocal(form.endsAt)} onChange={(v) => set({ endsAt: fromLocal(v) })} />
+                Ends (IST, optional)
+                <DateTimePicker showSevas alignEnd withTime value={toLocal(form.endsAt)} onChange={(v) => set({ endsAt: fromLocal(v) })} />
               </label>
             </>
           )}
@@ -173,8 +169,8 @@ export function ActivityForm({ activity, onClose, onSaved }: { activity: SevaAct
             <input value={form.city ?? ''} onChange={(e) => set({ city: e.target.value.slice(0, 100) })} className={input} />
           </label>
           <label className={label}>
-            People needed (empty: no limit)
-            <input type="number" min={1} value={form.capacity ?? ''} onChange={(e) => set({ capacity: e.target.value ? Math.max(1, Number(e.target.value)) : null })} className={input} />
+            Seva by (public)
+            <input value={form.sevaBy ?? ''} maxLength={120} placeholder="Person or organisation" onChange={(e) => set({ sevaBy: e.target.value })} className={input} />
           </label>
           <label className={label}>
             Points for each verified person
@@ -185,7 +181,7 @@ export function ActivityForm({ activity, onClose, onSaved }: { activity: SevaAct
           What it is, and what to bring
           <textarea rows={3} value={form.description ?? ''} onChange={(e) => set({ description: e.target.value.slice(0, 5000) })} className={`${input} resize-y`} />
         </label>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <label className={label}>
             Contact (name and phone)
             <input value={form.contact ?? ''} onChange={(e) => set({ contact: e.target.value.slice(0, 160) })} className={input} />
@@ -204,7 +200,7 @@ export function ActivityForm({ activity, onClose, onSaved }: { activity: SevaAct
         </label>
         {willOpen && (
           <label className={label}>
-            Tell people about it
+            Send notifications to
             <select value={form.announce} onChange={(e) => set({ announce: e.target.value as ActivityInput['announce'] })} className={input}>
               <option value="volunteers">Approved volunteers</option>
               <option value="everyone">Every account</option>

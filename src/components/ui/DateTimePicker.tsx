@@ -1,3 +1,4 @@
+import { api } from '../../api/client'
 import { useEffect, useId, useRef, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight, Clock, X } from 'lucide-react'
 
@@ -11,6 +12,8 @@ import { CalendarDays, ChevronLeft, ChevronRight, Clock, X } from 'lucide-react'
 type Props = {
   value: string
   onChange: (value: string) => void
+  alignEnd?: boolean
+  showSevas?: boolean
   withTime?: boolean
   id?: string
   placeholder?: string
@@ -46,11 +49,30 @@ function label(p: Parts, withTime: boolean) {
   return `${date}, ${h12}:${pad(p.min)} ${p.h < 12 ? 'AM' : 'PM'}`
 }
 
-export function DateTimePicker({ value, onChange, withTime = false, id, placeholder, min, max, disabled, clearable = true, className = '' }: Props) {
+export function DateTimePicker({ alignEnd, showSevas, value, onChange, withTime = false, id, placeholder, min, max, disabled, clearable = true, className = '' }: Props) {
   const chosen = parse(value)
   const [open, setOpen] = useState(false)
   const now = new Date()
   const [view, setView] = useState({ y: chosen?.y ?? now.getFullYear(), m: chosen?.m ?? now.getMonth() })
+  type Booking = { title: string; by?: string; first: string; last: string; dates?: string[]; confirmed: boolean }
+  const [preview, setPreview] = useState('')
+  const [calendar, setCalendar] = useState<{ month: string; entries?: Booking[] }>()
+  const month = dayText(view.y, view.m, 1)
+  useEffect(() => {
+    if (!open || !showSevas) return
+    const controller = new AbortController()
+    api.get<{ data: Booking[] }>('/donations/calendar', {
+      params: { from: month, days: new Date(view.y, view.m + 1, 0).getDate() }, signal: controller.signal,
+    }).then(({ data }) => {
+      if (!controller.signal.aborted) setCalendar({ month, entries: data.data })
+    }).catch(() => {
+      if (!controller.signal.aborted) setCalendar({ month })
+    })
+    return () => controller.abort()
+  }, [open, showSevas, month, view.y, view.m])
+  const bookings = (day: string) => calendar?.month === month ? calendar.entries?.filter((e) =>
+    e.dates ? e.dates.includes(day) : e.first <= day && day <= e.last
+  ).map((e) => [e.title, e.by, !e.confirmed && 'Requested'].filter(Boolean).join(' · ')) ?? [] : []
   const box = useRef<HTMLDivElement>(null)
   const panelId = useId()
   const minDay = min?.slice(0, 10)
@@ -130,11 +152,12 @@ export function DateTimePicker({ value, onChange, withTime = false, id, placehol
         role="dialog"
         aria-label={withTime ? 'Choose date and time' : 'Choose a date'}
         hidden={!open}
-        className={`absolute left-0 top-full z-40 mt-2 rounded-xl border border-card-border-alt bg-white p-3 shadow-[0_18px_40px_rgba(43,34,34,0.16)] ${withTime ? 'w-[min(540px,calc(100vw-2rem))]' : 'w-[296px]'}`}
+        className={`absolute left-0 ${alignEnd ? 'sm:left-auto sm:right-0' : ''} top-full z-40 mt-2 rounded-xl border border-card-border-alt bg-white p-3 shadow-[0_18px_40px_rgba(43,34,34,0.16)] ${withTime ? 'w-[min(540px,calc(100vw-5rem))]' : 'w-[min(296px,100%)]'}`}
       >
         {open && (
           <div className={withTime ? 'grid gap-3 sm:grid-cols-[272px_1fr]' : ''}>
             <div>
+              {showSevas && calendar?.month === month && !calendar.entries && <p role="status">Schedule unavailable</p>}
               <div className="mb-2 flex items-center justify-between">
                 <button type="button" onClick={() => shift(-1)} aria-label="Previous month" className="rounded-md p-1.5 text-heading hover:bg-search-bg">
                   <ChevronLeft size={16} />
@@ -168,6 +191,7 @@ export function DateTimePicker({ value, onChange, withTime = false, id, placehol
                 {cells.map((d, i) => {
                   if (d === null) return <span key={`b${i}`} />
                   const day = dayText(view.y, view.m, d)
+                  const labels = bookings(day)
                   const on = chosen && dayText(chosen.y, chosen.m, chosen.d) === day
                   return (
                     <button
@@ -179,16 +203,25 @@ export function DateTimePicker({ value, onChange, withTime = false, id, placehol
                         if (!withTime) setOpen(false)
                       }}
                       aria-pressed={Boolean(on)}
-                      aria-label={`${d} ${MONTHS[view.m]} ${view.y}`}
-                      className={`h-9 rounded-lg text-[13px] transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${
+                      onFocus={showSevas ? () => setPreview(day) : undefined}
+                      onMouseEnter={showSevas ? () => setPreview(day) : undefined}
+                      title={labels.join('\n') || undefined}
+                      aria-label={`${d} ${MONTHS[view.m]} ${view.y} ${labels.join(', ')}`}
+                      className={`min-w-0 h-9 rounded-lg text-[13px] transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${
                         on ? 'bg-orange font-bold text-white' : day === today ? 'font-bold text-orange ring-1 ring-orange/40 hover:bg-search-bg' : 'text-heading hover:bg-search-bg'
                       }`}
                     >
                       {d}
+                      {labels.length > 0 && <span className="block truncate text-[9px] leading-3">{labels.length > 1 ? labels.length + ' sevas' : labels[0]}</span>}
                     </button>
                   )
                 })}
               </div>
+              {showSevas && preview.startsWith(month.slice(0, 7)) && bookings(preview).length > 0 && (
+                <div className="mt-2 max-h-24 overflow-y-auto rounded-lg bg-search-bg p-2 text-xs" aria-live="polite">
+                  {bookings(preview).map((name, i) => <p key={i}>{preview.slice(-2)} · {name}</p>)}
+                </div>
+              )}
               <div className="mt-2 flex items-center justify-between border-t border-card-border pt-2">
                 <button
                   type="button"

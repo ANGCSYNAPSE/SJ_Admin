@@ -37,6 +37,7 @@ export interface SevaActivity {
   points: number
   givesCertificate: boolean
   imageUrl: string | null
+  sevaBy: string | null
   contact: string | null
   status: ActivityStatus
   recurrence: { frequency: 'daily'; occurrences: number; time: string } | null
