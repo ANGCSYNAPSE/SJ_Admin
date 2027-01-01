@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   MapPin,
   Settings,
+  Sparkles,
   User,
   Wallet,
   type LucideIcon,
@@ -45,13 +46,23 @@ export const navGroups: NavGroup[] = [
   {
     label: 'Management',
     icon: User,
-    hint: 'Users · Teams · Volunteers · Artists',
+    hint: 'Users · Teams · Artists · Permissions',
     items: [
       { label: 'Users', path: '/users', needs: ['users.manage'] },
       { label: 'Teams & Membership', path: '/teams', pending: 'teams', needs: ['teams.structure', 'teams.approve', 'payments.record', 'payments.refund'] },
       { label: 'Volunteers', path: '/volunteers', pending: 'volunteers', needs: ['registrations.review'] },
       { label: 'Artists', path: '/artists', pending: 'artists', needs: ['registrations.review'] },
-      { label: 'Admin Roles', path: '/roles' },
+      { label: 'Admin Permissions', path: '/roles' },
+    ],
+  },
+  {
+    // the roles a person can upgrade their profile to, and the requests for them
+    label: 'Roles & Upgrades',
+    icon: Sparkles,
+    hint: 'Role Manager · Role requests',
+    items: [
+      { label: 'Role Manager', path: '/role-manager', needs: ['registrations.review'] },
+      { label: 'Role Requests', path: '/verification', pending: 'verification', needs: ['registrations.review'] },
     ],
   },
   {
@@ -66,10 +77,9 @@ export const navGroups: NavGroup[] = [
   {
     label: 'Registration',
     icon: ClipboardCheck,
-    hint: 'Registrations · Verification · Upgrades',
+    hint: 'Registrations · Upgrades',
     items: [
       { label: 'Registrations', path: '/registrations', pending: 'registrations', needs: ['registrations.review'] },
-      { label: 'Verification', path: '/verification', pending: 'verification', needs: ['registrations.review'] },
       { label: 'Membership Upgrades', path: '/upgrades', pending: 'upgrades', needs: ['teams.approve', 'teams.structure', 'payments.record', 'payments.refund'] },
     ],
   },

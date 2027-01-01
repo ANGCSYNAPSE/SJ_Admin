@@ -9,6 +9,7 @@ import { apiErrorMessage } from '../../api/client'
 import { formatDate } from '../../lib/format'
 import { fieldLabel, typeLabel } from '../../lib/registrations'
 import { RegistrationDrawer } from '../registrations/RegistrationDrawer'
+import { ShowcaseReview } from './ShowcaseReview'
 import { Loader } from '../ui/Loader'
 import { useToast } from '../ui/Toast'
 import type { RegistrationRow } from '../../types/api'
@@ -41,6 +42,7 @@ export function RoleRequests({ view = 'pending', onCounts, artistsOnly }: { arti
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
+  const [reviewing, setReviewing] = useState<{ row: CustomRoleRequest; changes: boolean } | null>(null)
 
   const load = useCallback(() => {
     Promise.all([
@@ -54,7 +56,7 @@ export function RoleRequests({ view = 'pending', onCounts, artistsOnly }: { arti
         setRows(regs)
         setCustom(asked)
         const statuses = [...regs.map((r) => r.status as string), ...asked.map((r) => r.status as string)]
-        onCounts?.({ pending: statuses.filter((x) => x === 'pending').length, verified: statuses.filter((x) => x === 'approved').length, all: statuses.length })
+        onCounts?.({ pending: statuses.filter((x) => x === 'pending').length + asked.filter((r) => r.status === 'approved' && r.submission?.showcaseDraft).length, verified: statuses.filter((x) => x === 'approved').length, all: statuses.length })
       })
       .catch((e) => setError(apiErrorMessage(e, 'Could not load the requests.')))
   }, [onCounts])
@@ -103,7 +105,8 @@ export function RoleRequests({ view = 'pending', onCounts, artistsOnly }: { arti
   if (!rows) return <Loader />
   const openRow = rows.find((r) => r.id === openId)
   const shownRows = artistsOnly ? [] : rows.filter((r) => inView(r.status, view))
-  const shownCustom = custom.filter((r) => (!artistsOnly || r.artistGroup !== false) && inView(r.status, view))
+  // approved people who changed their page wait among the pending ones too
+  const shownCustom = custom.filter((r) => (!artistsOnly || r.artistGroup !== false) && (inView(r.status, view) || (view === 'pending' && !!r.submission?.showcaseDraft)))
 
   return (
     <div className="overflow-x-auto rounded-xl border border-card-border-alt bg-white">
@@ -177,6 +180,16 @@ export function RoleRequests({ view = 'pending', onCounts, artistsOnly }: { arti
                 <p className="mt-1 text-[12px] text-muted">Asked {formatDate(r.createdAt)}</p>
               </td>
               <td className="px-4 py-3">
+                {r.submission?.showcaseDraft && (
+                  <button type="button" onClick={() => setReviewing({ row: r, changes: true })} className="mb-1.5 flex items-center gap-1.5 rounded-lg bg-[#2456b5] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1d4694]">
+                    <Eye size={13} /> Review page changes
+                  </button>
+                )}
+                {r.submission?.showcase && (
+                  <button type="button" onClick={() => setReviewing({ row: r, changes: false })} className="mb-1.5 flex items-center gap-1.5 rounded-lg border border-orange/40 bg-[#fff7ec] px-3 py-1.5 text-[12px] font-semibold text-orange hover:bg-[#ffefd9]">
+                    <Eye size={13} /> Review profile · {[r.submission.showcase.kinds.length && `${r.submission.showcase.kinds.length} kinds`, r.submission.showcase.events.length && `${r.submission.showcase.events.length} events`, (r.submission.showcase.photos.length + r.submission.showcase.videos.length) && `${r.submission.showcase.photos.length + r.submission.showcase.videos.length} media`].filter(Boolean).join(' · ') || 'links'}
+                  </button>
+                )}
                 {r.submission ? <Submission data={r.submission} /> : (<p className="max-w-[320px] whitespace-pre-line text-[12px] text-body">{r.about || <span className="text-muted">No details given.</span>}</p>)}
                 {r.adminNote && <p className="mt-1 max-w-[320px] text-[12px] text-muted">Note: {r.adminNote}</p>}
               </td>
@@ -189,7 +202,7 @@ export function RoleRequests({ view = 'pending', onCounts, artistsOnly }: { arti
                   <button type="button" disabled={busy === r.id} onClick={() => decideCustom(r, 'decline')} className="flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 font-semibold text-red-700 disabled:opacity-60">
                     <X size={13} /> Decline
                   </button>
-                  {user?.admin?.superAdmin !== false && !r.submission && <Link className="rounded-lg bg-orange px-3 py-2 text-xs font-semibold text-white" to={`/roles?request=${r.id}&role=${encodeURIComponent(r.role)}`}>{r.assignedFormId ? 'Form sent · Edit' : 'Create form'}</Link>}
+                  {user?.admin?.superAdmin !== false && !r.submission && <Link className="rounded-lg bg-orange px-3 py-2 text-xs font-semibold text-white" to={`/role-manager?request=${r.id}&role=${encodeURIComponent(r.role)}`}>{r.assignedFormId ? 'Form sent · Edit' : 'Make it a role'}</Link>}
                   <button type="button" disabled={busy === r.id || !!r.assignedFormId} onClick={() => decideCustom(r, 'approve')} className="flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 font-semibold text-white disabled:opacity-60">
                     {busy === r.id ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Approve
                   </button>
@@ -208,6 +221,7 @@ export function RoleRequests({ view = 'pending', onCounts, artistsOnly }: { arti
         </tbody>
       </table>
 
+      {reviewing && <ShowcaseReview key={`${reviewing.row.id}${reviewing.changes}`} request={reviewing.row} changes={reviewing.changes} onClose={() => setReviewing(null)} onChange={(next) => setCustom((list) => list.map((x) => (x.id === next.id ? { ...x, submission: next.submission } : x)))} />}
       {openRow && <RegistrationDrawer row={openRow} onClose={() => setOpenId(null)} onRowChange={() => load()} onDeleted={() => { setOpenId(null); load() }} />}
     </div>
   )

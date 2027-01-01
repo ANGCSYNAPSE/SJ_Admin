@@ -1,5 +1,5 @@
-import { ProfileForms } from "./ProfileForms"
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Loader2, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react'
 import { apiErrorMessage } from '../../api/client'
 import { assignRole, deleteRole, fetchRoles, saveRole, type AdminRole, type Permission, type RoleInput, type RolesData } from '../../api/roles'
@@ -82,7 +82,12 @@ export function AdminRoles() {
         </div>
       </section>
 
-      {full && <ProfileForms />}
+      {full && (
+        <p className="flex flex-wrap items-center gap-2 rounded-xl border border-card-border-alt bg-white px-5 py-3 text-[13px] text-body">
+          This page sets what each admin may do. The roles people take in Upgrade profile (Singer, Temple, Sound …) are in the Role Manager.
+          <Link to="/role-manager" className="ml-auto rounded-lg bg-orange px-3 py-1.5 text-[12px] font-semibold text-white">Open Role Manager</Link>
+        </p>
+      )}
       {data.accountRoles && data.accountRoles.length > 0 && (
         <section className="flex flex-col rounded-xl border border-card-border-alt bg-white">
           <p className="border-b border-card-border-alt px-5 py-3 font-semibold text-heading">Account roles</p>

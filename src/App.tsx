@@ -1,6 +1,6 @@
-import { ProfileForms } from './pages/roles/ProfileForms'
+import { RoleManager } from './pages/roles/RoleManager'
 import { RoleRequests } from './components/verification/RoleRequests'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import { AdminLayout } from './components/layout/AdminLayout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { Dashboard } from './pages/dashboard/Dashboard'
@@ -49,7 +49,7 @@ const categoryPages: { path: string; types: RegistrationType[] }[] = [
 
 const builtPaths = new Set([
   '/', '/blog-posts', '/events', '/users', '/advertisement', '/registrations', '/payments', '/notifications', '/verification',
-  '/volunteers', '/gallery', '/contact-inquiries', '/referrals', '/upgrades', '/teams', '/certificates', '/seva-activities', '/roles', '/donations', '/seva-cards', '/settings', ...categoryPages.map((page) => page.path),
+  '/volunteers', '/gallery', '/contact-inquiries', '/referrals', '/upgrades', '/teams', '/certificates', '/seva-activities', '/roles', '/role-manager', '/donations', '/seva-cards', '/settings', ...categoryPages.map((page) => page.path),
 ])
 const placeholderPaths = navItems.map((item) => item.path).filter((path) => !builtPaths.has(path))
 
@@ -77,7 +77,10 @@ function App() {
           {categoryPages.map(({ path, types }) => (
             <Route key={path} path={path} element={path === '/artists' ? (
               <div className="flex flex-col gap-5">
-                <ProfileForms artistsOnly />
+                <p className="flex flex-wrap items-center gap-2 rounded-xl border border-card-border-alt bg-white px-5 py-3 text-[13px] text-body">
+                  The artist roles, their kinds, forms and public pages are set in the Role Manager.
+                  <Link to="/role-manager" className="ml-auto rounded-lg bg-orange px-3 py-1.5 text-[12px] font-semibold text-white">Open Role Manager</Link>
+                </p>
                 <h2 className="font-semibold">Artist applications and custom role requests</h2>
                 <RoleRequests artistsOnly view="all" />
                 <Registrations key={path} types={types} />
@@ -92,6 +95,7 @@ function App() {
           <Route path="/certificates" element={<Certificates />} />
           <Route path="/seva-activities" element={<SevaActivities />} />
           <Route path="/roles" element={<AdminRoles />} />
+          <Route path="/role-manager" element={<RoleManager />} />
           <Route path="/team-leadership" element={<Navigate to="/teams" replace />} />
           <Route path="/donations" element={<Sevas />} />
           <Route path="/seva-cards" element={<SevaCards />} />
