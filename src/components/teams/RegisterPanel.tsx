@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Briefcase,
+  Crown,
   Building2,
   Check,
   Flag,
@@ -56,7 +57,7 @@ type Errors = Partial<Record<string, string>>
 
 const STEPS = ['Person', 'Team', 'Place', 'Designation', 'Payment', 'Review']
 const REVIEW = 5
-type LevelKey = 'national' | 'state' | 'district' | 'town' | 'sector' | 'village' | 'management' | 'international'
+type LevelKey = 'patrons' | 'national' | 'state' | 'district' | 'town' | 'sector' | 'village' | 'management' | 'international'
 /**
  * The teams as the website's application offers them. `types` are the kinds of body that team serves at (as the server's
  * designation lists read them); `apart` teams sit below, in the darker cards.
@@ -69,7 +70,18 @@ const LEVELS: {
   team: TeamKey
   types: string[]
   apart?: boolean
+  /** what to call the choice on the Place step, when it is not a place */
+  pick?: string
 }[] = [
+  {
+    key: 'patrons',
+    name: 'Patrons & Advisory Board',
+    text: 'Appoint a Chief Patron, a Patron or an Advisory Board member.',
+    icon: Crown,
+    team: 'patrons',
+    types: ['Chief Patron', 'Patron', 'Advisory Board'],
+    pick: 'post',
+  },
   {
     key: 'national',
     name: 'National Team',
@@ -295,7 +307,7 @@ export function RegisterPanel({
     }
     if (s === 1 && !level) e.team = 'Choose the team.'
     if (s === 2 && fields) for (const f of fields) if (!places[f].trim()) e[f] = `Choose the ${PLACE[f].label.toLowerCase()}.`
-    if (s === 2 && !reached && !fields) e.place = `Choose the ${level?.types[0].toLowerCase() ?? 'place'} they will serve.`
+    if (s === 2 && !reached && !fields) e.place = `Choose the ${level?.pick ?? level?.types[0].toLowerCase() ?? 'place'} they will serve.`
     if (s === 3 && !designation) e.designation = 'Choose a designation.'
     if (s === 4) {
       if (pay === 'received' && !payment.amount) e.amount = 'Enter the amount received.'

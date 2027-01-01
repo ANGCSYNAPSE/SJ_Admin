@@ -187,7 +187,7 @@ export type EventPhase = 'draft' | 'scheduled' | 'upcoming' | 'live' | 'ended' |
 export type EventAudience = 'all' | 'paid_devotees' | 'volunteers' | 'artists' | 'team'
 /** Team members to tell about an event: by team, designation and body (with everything below it). */
 export interface EventTeamAudience {
-  teams: ('management' | 'national' | 'international')[]
+  teams: ('management' | 'national' | 'international' | 'patrons')[]
   designationIds: string[]
   bodyId: string | null
 }

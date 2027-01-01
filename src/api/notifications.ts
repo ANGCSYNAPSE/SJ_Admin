@@ -37,7 +37,7 @@ export type Audience =
         verified?: 'yes' | 'no'
         volunteer?: 'yes' | 'no'
         /** Team members (an approved appointment): in these teams, holding these designations, in this body or below. */
-        teams?: ('management' | 'national' | 'international')[]
+        teams?: ('management' | 'national' | 'international' | 'patrons')[]
         designationIds?: string[]
         bodyId?: string
       }

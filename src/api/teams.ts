@@ -1,8 +1,8 @@
 import { api } from './client'
 import type { ApiEnvelope } from '../types/api'
 
-export type TeamKey = 'management' | 'national' | 'international'
-export const TEAM_LABEL: Record<TeamKey, string> = { management: 'Management Team', national: 'National Team', international: 'International Team' }
+export type TeamKey = 'management' | 'national' | 'international' | 'patrons'
+export const TEAM_LABEL: Record<TeamKey, string> = { management: 'Management Team', national: 'National Team', international: 'International Team', patrons: 'Patrons & Advisory Board' }
 
 export interface OrgBody {
   id: string

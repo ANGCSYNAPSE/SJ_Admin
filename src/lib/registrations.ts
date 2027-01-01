@@ -19,6 +19,7 @@ export const statusLabel: Record<RegistrationStatus, string> = {
 const keyLabels: Record<string, string> = {
   pinCode: 'PIN code',
   dateOfBirth: 'Date of birth',
+  coverPhoto: 'Cover image',
   primarySpecialty: 'Primary specialty',
   secondarySpecialty: 'Secondary specialty',
   yearEstablished: 'Year of establishment',
