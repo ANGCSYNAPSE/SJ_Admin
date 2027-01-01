@@ -8,7 +8,7 @@ import {
   LayoutDashboard,
   MapPin,
   Settings,
-  Sparkles,
+  IdCard,
   User,
   Wallet,
   type LucideIcon,
@@ -58,7 +58,7 @@ export const navGroups: NavGroup[] = [
   {
     // the roles a person can upgrade their profile to, and the requests for them
     label: 'Roles & Upgrades',
-    icon: Sparkles,
+    icon: IdCard,
     hint: 'Role Manager · Role requests',
     items: [
       { label: 'Role Manager', path: '/role-manager', needs: ['registrations.review'] },

@@ -9,7 +9,7 @@ import {
   Newspaper,
   Search,
   Send,
-  Sparkles,
+  LayoutTemplate,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -368,7 +368,7 @@ function Compose({ onSent }: { onSent: () => void }) {
                 onClick={() => applyTemplate(t)}
                 className="flex items-center gap-1 rounded-full border border-dashed border-orange/60 px-3 py-1 text-[12px] font-medium text-orange hover:bg-[#fff1e6]"
               >
-                <Sparkles size={12} />
+                <LayoutTemplate size={12} />
                 {t.label}
               </button>
             ))}

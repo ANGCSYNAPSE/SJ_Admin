@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, Copy, Eye, EyeOff, Image as ImageIcon, Loader2, Plus, Search, Sparkles, UserRoundPlus, X } from 'lucide-react'
+import { ArrowLeft, Check, Copy, Eye, EyeOff, Image as ImageIcon, Loader2, IdCard, Plus, Search, UserRoundPlus, X } from 'lucide-react'
 import { apiErrorMessage } from '../../api/client'
 import { fetchRoleForms, fetchRolePeople, saveRoleForm, sendRoleForm, type Question, type RoleForm } from '../../api/roleManager'
 import { fetchCustomRoles, type CustomRoleRequest } from '../../api/roleRequests'
@@ -83,7 +83,7 @@ export function RoleManager() {
         position: (roles?.length ?? 0) + 1,
         active: true,
         role_group: 'artists',
-        icon: 'sparkles',
+        icon: 'star',
         theme: 'saffron',
         subtypes: [],
         showcase: { ...DEFAULT_SHOWCASE },
@@ -153,7 +153,7 @@ export function RoleManager() {
     <div className="flex flex-col gap-5">
       <section className="flex flex-wrap items-center gap-4 rounded-2xl border border-card-border-alt bg-gradient-to-r from-[#fff7ec] via-white to-[#f7f0ff] p-5">
         <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange text-white shadow">
-          <Sparkles size={20} />
+          <IdCard size={20} />
         </span>
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-xl font-bold text-maroon">Role Manager</h1>
@@ -233,7 +233,7 @@ export function RoleManager() {
 
 function RoleCard({ role, people, canEdit, onEdit, onCopy, onToggle }: { role: RoleForm; people?: { approved: number; pending: number }; canEdit: boolean; onEdit: () => void; onCopy: () => void; onToggle: () => void }) {
   const theme = roleTheme(role.theme)
-  const Icon = roleIcon(role.icon)
+  const Icon = roleIcon(role.icon, role.name)
   const kinds = role.subtypes ?? []
   const group = ROLE_GROUPS.find((g) => g.key === groupOf(role))
   return (
@@ -342,7 +342,7 @@ function RoleEditor({ role, forRequest, canEdit, onClose, onSaved }: { role: Rol
     }
   }
 
-  const Icon = roleIcon(draft.icon)
+  const Icon = roleIcon(draft.icon, draft.name)
 
   return (
     <div className="flex flex-col gap-4">

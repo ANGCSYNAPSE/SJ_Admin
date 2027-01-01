@@ -66,3 +66,37 @@ export async function decideShowcaseDraft(requestId: string, action: 'approve' |
   const res = await api.patch<ApiEnvelope<CustomRoleRequest>>(`/admin/verification/role-requests/${requestId}/showcase-draft`, { action, ...(note ? { note } : {}) })
   return res.data
 }
+
+/** One person who can be on the website's Artists page, and whether they show there now. */
+export interface DirectoryArtist {
+  id: string
+  /** an older signup registration, or a role of the Role Manager */
+  source: 'registration' | 'role'
+  kind: 'artist' | 'dancer' | 'musician'
+  userId?: string
+  name: string
+  role: string
+  photo: string | null
+  place: string
+  listed: boolean
+  /** false when the role itself is switched off the Artists page in the Role Manager */
+  roleListed: boolean
+  addedByTeam?: boolean
+  addedAt: string
+}
+
+const directory = '/admin/verification/role-requests/directory'
+
+export async function fetchArtistDirectory() {
+  return (await api.get<ApiEnvelope<DirectoryArtist[]>>(directory)).data.data
+}
+
+/** Takes an artist off the Artists page (listed false), or puts them back. */
+export async function setArtistListed(id: string, listed: boolean) {
+  return (await api.put<ApiEnvelope<{ id: string; listed: boolean }>>(`${directory}/${id}`, { listed })).data
+}
+
+/** Adds an artist: an existing account gets an approved artist role, with its kinds and the line under their name. */
+export async function addArtist(input: { userId: string; formId: string; kinds: string[]; tagline?: string; shareMedia: boolean }) {
+  return (await api.post<ApiEnvelope<CustomRoleRequest>>(directory, input)).data
+}

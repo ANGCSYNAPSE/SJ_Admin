@@ -1,4 +1,5 @@
 import { RoleManager } from './pages/roles/RoleManager'
+import { ArtistDirectoryManager } from './components/verification/ArtistDirectoryManager'
 import { RoleRequests } from './components/verification/RoleRequests'
 import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import { AdminLayout } from './components/layout/AdminLayout'
@@ -81,6 +82,7 @@ function App() {
                   The artist roles, their kinds, forms and public pages are set in the Role Manager.
                   <Link to="/role-manager" className="ml-auto rounded-lg bg-orange px-3 py-1.5 text-[12px] font-semibold text-white">Open Role Manager</Link>
                 </p>
+                <ArtistDirectoryManager />
                 <h2 className="font-semibold">Artist applications and custom role requests</h2>
                 <RoleRequests artistsOnly view="all" />
                 <Registrations key={path} types={types} />

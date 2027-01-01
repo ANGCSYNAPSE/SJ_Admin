@@ -1,6 +1,6 @@
 import {
   BedDouble, BookOpen, Brush, Camera, Crown, Drama, Drum, Feather, Flame, Flower2, Footprints, Gem, Guitar, Headphones, Heart,
-  Landmark, Lightbulb, Megaphone, Mic, Music, Palette, Piano, Printer, Sparkles, Speaker, Star, Sun, Users, UtensilsCrossed, Video,
+  Landmark, Lightbulb, Megaphone, Mic, Music, Palette, Piano, Printer, Speaker, Star, Sun, Theater, Users, UtensilsCrossed, Video,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -21,7 +21,6 @@ export const ROLE_ICONS: Record<string, { icon: LucideIcon; label: string }> = {
   brush: { icon: Brush, label: 'Painting' },
   camera: { icon: Camera, label: 'Photo' },
   drama: { icon: Drama, label: 'Acting' },
-  sparkles: { icon: Sparkles, label: 'Sparkle' },
   flower: { icon: Flower2, label: 'Flowers' },
   flame: { icon: Flame, label: 'Aarti' },
   landmark: { icon: Landmark, label: 'Temple' },
@@ -39,9 +38,46 @@ export const ROLE_ICONS: Record<string, { icon: LucideIcon; label: string }> = {
   video: { icon: Video, label: 'Video' },
   sun: { icon: Sun, label: 'Sun' },
   gem: { icon: Gem, label: 'Gem' },
+  theater: { icon: Theater, label: 'Jhanki' },
 }
 
-export const roleIcon = (key?: string | null) => (key && ROLE_ICONS[key]?.icon) || Sparkles
+/**
+ * The icon a role's name points to (a 'Bhajan singer' sings, a 'Jhanki' is a tableau), for a role with no icon of its own, or
+ * one that is no longer offered, so every role shows an icon that fits its name. The first match wins.
+ */
+const BY_NAME: [RegExp, string][] = [
+  [/jhank|tableau|झांकी/i, 'theater'],
+  [/sing|vocal|gayak|गायक|bhajan|qawwal/i, 'mic'],
+  [/kirtan|jagran|chowki|mandali|tabla|dhol|drum|nagada|mridang|pakhawaj/i, 'drum'],
+  [/danc|kathak|nrity|नृत्य|garba|ghoomar|odissi|bharatanatyam/i, 'footprints'],
+  [/guitar|sitar|veena/i, 'guitar'],
+  [/piano|keyboard|harmonium/i, 'piano'],
+  [/music|flute|bansuri|shehnai|instrument|संगीत/i, 'music'],
+  [/sound|\bdj\b|mixing/i, 'speaker'],
+  [/light|\bled\b/i, 'lightbulb'],
+  [/darbar|phool|flower|decor|bangla|shringar|श्रृंगार/i, 'flower'],
+  [/print|flex|banner|invitation/i, 'printer'],
+  [/prasad|parshad|bhandara|halwai|cater|food|bhog|langar/i, 'utensils'],
+  [/photo|camera/i, 'camera'],
+  [/video|film/i, 'video'],
+  [/paint|rangoli|craft|sculpt|\bart\b|artist/i, 'palette'],
+  [/katha|pravachan/i, 'book'],
+  [/poet|kavi|shayar/i, 'feather'],
+  [/anchor|host|manch/i, 'megaphone'],
+  [/actor|drama|natak|kalakar|nukkad/i, 'drama'],
+  [/temple|mandir|dham|shrine/i, 'landmark'],
+  [/dharamshala|stay|guest|bhawan|hotel/i, 'bed'],
+  [/mandal|samiti|trust|organi|committee|group|team/i, 'users'],
+  [/aarti|jyot|diya/i, 'flame'],
+]
+
+/** The key of a role's icon: its own when it is offered, else the one its name points to, else a star. */
+export function roleIconKey(key?: string | null, name?: string | null) {
+  if (key && ROLE_ICONS[key]) return key
+  return (name && BY_NAME.find(([re]) => re.test(name))?.[1]) || 'star'
+}
+
+export const roleIcon = (key?: string | null, name?: string | null) => ROLE_ICONS[roleIconKey(key, name)].icon
 
 export interface RoleTheme {
   name: string
