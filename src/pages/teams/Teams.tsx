@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Briefcase, ClipboardList, Flag, Globe2, Repeat, Settings2, UserPlus, Users, type LucideIcon } from 'lucide-react'
+import { Briefcase, ClipboardList, Crown, Flag, Globe2, Repeat, Settings2, UserPlus, Users, type LucideIcon } from 'lucide-react'
 import { apiErrorMessage } from '../../api/client'
 import {
   fetchBodies,
@@ -41,6 +41,7 @@ const TEAMS: { key: TeamKey; icon: LucideIcon; tone: string }[] = [
   { key: 'national', icon: Flag, tone: '#f47700' },
   { key: 'management', icon: Briefcase, tone: '#8a2424' },
   { key: 'international', icon: Globe2, tone: '#c9971a' },
+  { key: 'patrons', icon: Crown, tone: '#5b1414' },
 ]
 
 interface Data {
@@ -54,7 +55,7 @@ interface Data {
 /** Reads the place in the page from the address: older links (#applications, #changes, #register, #designations) still land right. */
 function fromHash(): { tab: Tab; people: People; team: TeamKey } {
   const h = window.location.hash.slice(1)
-  const team = (['national', 'management', 'international'] as TeamKey[]).find((t) => h === t) ?? 'national'
+  const team = (['national', 'management', 'international', 'patrons'] as TeamKey[]).find((t) => h === t) ?? 'national'
   if (h === 'membership') return { tab: 'membership', people: 'applications', team }
   if (h === 'people' || PEOPLE.some(([p]) => p === h)) return { tab: 'people', people: PEOPLE.some(([p]) => p === h) ? (h as People) : 'applications', team }
   return { tab: 'directory', people: 'applications', team }
