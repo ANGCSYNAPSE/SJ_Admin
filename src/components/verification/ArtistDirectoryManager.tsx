@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ExternalLink, Eye, EyeOff, Loader2, Search, UserPlus, X } from 'lucide-react'
+import { ExternalLink, Eye, EyeOff, Heart, Inbox, Loader2, Search, Share2, UserPlus, X } from 'lucide-react'
+import { fetchArtistReactions, fetchArtistStats, type ArtistReaction, type ArtistStats } from '../../api/artistLikes'
 import { addArtist, fetchArtistDirectory, setArtistListed, type DirectoryArtist } from '../../api/roleRequests'
 import { fetchRoleForms, type RoleForm } from '../../api/roleManager'
 import { fetchUsers } from '../../api/users'
@@ -20,11 +21,16 @@ export function ArtistDirectoryManager() {
   const [busy, setBusy] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [note, setNote] = useState('')
+  const [stats, setStats] = useState<Record<string, ArtistStats>>({})
+  const [mostLiked, setMostLiked] = useState(true)
+  const [who, setWho] = useState<DirectoryArtist | null>(null)
 
   const load = useCallback(async () => {
     try {
       setRows(await fetchArtistDirectory())
       setError('')
+      // the numbers come from a newer part of the server: without it the list still shows
+      fetchArtistStats().then(setStats).catch(() => setStats({}))
     } catch (e) {
       setError(errorText(e))
     }
@@ -46,7 +52,11 @@ export function ArtistDirectoryManager() {
   }
 
   const q = query.trim().toLowerCase()
-  const shown = (rows ?? []).filter((a) => !q || [a.name, a.role, a.place].join(' ').toLowerCase().includes(q))
+  const zero: ArtistStats = { likes: 0, memberLikes: 0, shares: 0, enquiries: 0, lastLikeAt: null }
+  const statOf = (id: string) => stats[id] ?? zero
+  const shown = (rows ?? [])
+    .filter((a) => !q || [a.name, a.role, a.place].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => (mostLiked ? statOf(b.id).likes - statOf(a.id).likes : 0))
   const onPage = (rows ?? []).filter((a) => a.listed && a.roleListed).length
 
   return (
@@ -60,6 +70,9 @@ export function ArtistDirectoryManager() {
           <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, role, city" className="h-9 w-56 rounded-lg border border-card-border-alt pl-8 pr-3 text-[13px] focus:border-orange focus:outline-none" />
         </label>
+        <button type="button" onClick={() => setMostLiked((m) => !m)} aria-pressed={mostLiked} className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-[13px] font-semibold ${mostLiked ? 'border-pink-200 bg-pink-50 text-pink-700' : 'border-card-border-alt text-body'}`}>
+          <Heart size={14} /> Most liked first
+        </button>
         <button type="button" onClick={() => setAdding(true)} className="flex items-center gap-1.5 rounded-lg bg-orange px-3.5 py-2 text-[13px] font-semibold text-white">
           <UserPlus size={15} /> Add an artist
         </button>
@@ -94,6 +107,12 @@ export function ArtistDirectoryManager() {
                   <p className="truncate text-[12.5px] text-muted">{[a.role, a.place, a.source === 'registration' ? 'Signup registration' : 'Role Manager role'].filter(Boolean).join(' · ')}</p>
                   {!a.roleListed && <p className="text-[11.5px] text-[#8a5a00]">Their role is switched off the Artists page in the Role Manager.</p>}
                 </div>
+                <button type="button" onClick={() => setWho(a)} title="See who liked and shared this page" className="flex items-center gap-3 rounded-lg border border-card-border-alt px-3 py-1.5 text-[12.5px] font-semibold text-body hover:border-pink-200 hover:bg-pink-50">
+                  <span className="flex items-center gap-1 text-pink-600"><Heart size={14} fill="currentColor" /> {statOf(a.id).likes}</span>
+                  <span className="flex items-center gap-1"><Share2 size={14} /> {statOf(a.id).shares}</span>
+                  <span className="flex items-center gap-1"><Inbox size={14} /> {statOf(a.id).enquiries}</span>
+                  <span className="text-orange max-sm:hidden">Who liked</span>
+                </button>
                 <a href={`${SITE}/artists/${a.id}`} target="_blank" rel="noopener noreferrer" title="Open their page" className="rounded-lg p-2 text-muted hover:bg-[#f4efe9] hover:text-heading">
                   <ExternalLink size={16} />
                 </a>
@@ -112,6 +131,7 @@ export function ArtistDirectoryManager() {
           {!shown.length && <li className="px-5 py-6 text-center text-[13px] text-muted">{rows.length ? 'No artist matches.' : 'No artists yet.'}</li>}
         </ul>
       )}
+      {who && <WhoLiked artist={who} stats={statOf(who.id)} onClose={() => setWho(null)} />}
       {adding && (
         <AddArtist
           onClose={() => setAdding(false)}
@@ -123,6 +143,84 @@ export function ArtistDirectoryManager() {
         />
       )}
     </section>
+  )
+}
+
+const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+
+/** Who liked one artist's page, and who shared it: a signed-in person by name, a visitor by the address and place. */
+function WhoLiked({ artist, stats, onClose }: { artist: DirectoryArtist; stats: ArtistStats; onClose: () => void }) {
+  const [data, setData] = useState<{ likes: ArtistReaction[]; shares: ArtistReaction[] } | null>(null)
+  const [error, setError] = useState('')
+  const [tab, setTab] = useState<'likes' | 'shares'>('likes')
+  const [find, setFind] = useState('')
+  useEffect(() => {
+    fetchArtistReactions(artist.id).then(setData).catch((e) => setError(errorText(e)))
+  }, [artist.id])
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    document.addEventListener('keydown', esc)
+    return () => document.removeEventListener('keydown', esc)
+  }, [onClose])
+  const list = (data?.[tab] ?? []).filter((r) => !find.trim() || [r.name, r.email, r.mobile, r.ip, r.place].join(' ').toLowerCase().includes(find.trim().toLowerCase()))
+  const members = (data?.[tab] ?? []).filter((r) => r.signedIn).length
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={`Who liked ${artist.name}`} className="flex max-h-[90vh] w-full max-w-[720px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <header className="flex items-start gap-3 border-b border-card-border-alt px-5 py-4">
+          <div className="min-w-0 flex-1">
+            <h3 className="font-semibold text-heading">{artist.name}</h3>
+            <p className="text-[12.5px] text-muted">{`${stats.likes} likes (${stats.memberLikes} signed in) · ${stats.shares} shares · ${stats.enquiries} booking requests`}</p>
+          </div>
+          <a href={`${SITE}/artists/${artist.id}`} target="_blank" rel="noopener noreferrer" className="rounded-lg p-2 text-muted hover:bg-[#f4efe9] hover:text-heading" title="Open their page"><ExternalLink size={16} /></a>
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-2 text-muted hover:bg-[#f4efe9]"><X size={16} /></button>
+        </header>
+        <div className="flex flex-wrap items-center gap-2 border-b border-card-border-alt px-5 py-3">
+          {(['likes', 'shares'] as const).map((t) => (
+            <button key={t} type="button" onClick={() => setTab(t)} className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold ${tab === t ? 'bg-orange text-white' : 'text-body hover:bg-[#f4efe9]'}`}>
+              {t === 'likes' ? <Heart size={14} /> : <Share2 size={14} />} {t === 'likes' ? `Likes (${data?.likes.length ?? stats.likes})` : `Shares (${data?.shares.length ?? stats.shares})`}
+            </button>
+          ))}
+          <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search name, mobile, IP, place" className="ml-auto h-8 w-56 rounded-lg border border-card-border-alt px-3 text-[13px] focus:border-orange focus:outline-none" />
+        </div>
+        {data && <p className="bg-[#faf7f4] px-5 py-2 text-[12px] text-muted">{`${members} signed in · ${(data[tab].length) - members} visitors (shown with the address and place they came from)`}</p>}
+        <div className="min-h-0 flex-1 overflow-auto">
+          {error && <p className="px-5 py-6 text-[13px] text-red-700">{error}</p>}
+          {!data && !error && <div className="flex justify-center py-8"><Loader2 className="animate-spin text-orange" size={22} /></div>}
+          {data && (
+            <table className="w-full text-left text-[13px]">
+              <thead className="sticky top-0 bg-white text-[11.5px] uppercase tracking-wide text-muted">
+                <tr>
+                  <th className="px-5 py-2 font-semibold">Who</th>
+                  <th className="px-3 py-2 font-semibold">Contact</th>
+                  <th className="px-3 py-2 font-semibold">Place / IP</th>
+                  <th className="px-5 py-2 font-semibold">When</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-card-border-alt">
+                {list.map((r) => (
+                  <tr key={r.id} className="align-top">
+                    <td className="px-5 py-2.5">
+                      <p className="font-semibold text-heading">{r.name}</p>
+                      <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${r.signedIn ? 'bg-green-50 text-green-700' : 'bg-[#f4efe9] text-muted'}`}>{r.signedIn ? 'Signed in' : 'Visitor'}</span>
+                      {r.how && <span className="ml-1 text-[11px] text-muted">{r.how === 'app' ? 'Share sheet' : 'Copied link'}</span>}
+                    </td>
+                    <td className="px-3 py-2.5 text-body">{[r.mobile, r.email].filter(Boolean).join(' · ') || '—'}</td>
+                    <td className="px-3 py-2.5 text-body">
+                      <p>{r.place ?? '—'}</p>
+                      {r.ip && <p className="font-mono text-[11.5px] text-muted">{r.ip}</p>}
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-2.5 text-muted">{when(r.at)}</td>
+                  </tr>
+                ))}
+                {!list.length && <tr><td colSpan={4} className="px-5 py-8 text-center text-muted">{find ? 'No one matches.' : tab === 'likes' ? 'No likes yet.' : 'No shares yet.'}</td></tr>}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+    </div>
   )
 }
 
