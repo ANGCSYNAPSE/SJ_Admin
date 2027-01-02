@@ -155,7 +155,10 @@ function WhoLiked({ artist, stats, onClose }: { artist: DirectoryArtist; stats: 
   const [tab, setTab] = useState<'likes' | 'shares'>('likes')
   const [find, setFind] = useState('')
   useEffect(() => {
-    fetchArtistReactions(artist.id).then(setData).catch((e) => setError(errorText(e)))
+    fetchArtistReactions(artist.id)
+      .then(setData)
+      // the server not updated yet: say so, instead of "Route not found"
+      .catch((e) => setError(/route not found/i.test(errorText(e)) ? 'The server does not have this list yet. It comes with the next backend update (run the deploy on the server).' : errorText(e)))
   }, [artist.id])
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose()

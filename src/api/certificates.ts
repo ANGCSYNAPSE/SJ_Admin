@@ -2,7 +2,7 @@ import { api } from './client'
 import type { ApiEnvelope } from '../types/api'
 
 export type CertificateStatus = 'issued' | 'pending' | 'rejected' | 'revoked' | 'replaced' | 'ended'
-export type CertificateRule = 'manual' | 'membership' | 'volunteer' | 'referrals' | 'event' | 'team' | 'seva'
+export type CertificateRule = 'manual' | 'membership' | 'volunteer' | 'referrals' | 'event' | 'team' | 'seva' | 'rank'
 export type CertificateCategory = 'membership' | 'volunteer' | 'seva' | 'referral' | 'event' | 'team' | 'special'
 export type Design = 'shyam' | 'royal' | 'sapphire' | 'emerald' | 'golden' | 'temple'
 
@@ -23,6 +23,7 @@ export const RULE_LABEL: Record<CertificateRule, string> = {
   event: "By the event's own rule",
   team: 'Approved team appointments (automatic)',
   seva: 'Verified seva (with seva activities)',
+  rank: 'The rank each person holds (automatic, new at every rank)',
 }
 
 export const CATEGORY_LABEL: Record<CertificateCategory, string> = {
