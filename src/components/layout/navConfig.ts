@@ -127,10 +127,11 @@ export const navGroups: NavGroup[] = [
   {
     label: 'Messages',
     icon: Bell,
-    hint: 'Notifications · Enquiries',
+    hint: 'Notifications · Enquiries · Bookings',
     items: [
       { label: 'Notifications', path: '/notifications', needs: ['notifications.send'] },
       { label: 'Contact Inquiries', path: '/contact-inquiries', pending: 'contactInquiries', needs: ['registrations.review'] },
+      { label: 'Booking Enquiries', path: '/booking-enquiries', needs: ['registrations.review'] },
     ],
   },
 ]

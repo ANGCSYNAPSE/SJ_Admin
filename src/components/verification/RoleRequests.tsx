@@ -176,7 +176,11 @@ export function RoleRequests({ view = 'pending', onCounts, artistsOnly }: { arti
                 {r.phone && <p className="text-muted">{r.phone}</p>}
               </td>
               <td className="px-4 py-3">
-                <span className="rounded-md bg-[#efe9fb] px-2 py-0.5 text-[12px] font-bold text-[#5b3aa6]">{r.role}</span>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">{r.submission ? 'Applied for the role' : 'Asked for a new role'}</p>
+                <p className="mt-0.5 text-[15px] font-bold text-heading">{r.role}</p>
+                <span className={`mt-1 inline-block rounded-md px-2 py-0.5 text-[11px] font-bold ${r.submission ? 'bg-[#e8f6ee] text-[#17683a]' : 'bg-[#efe9fb] text-[#5b3aa6]'}`}>
+                  {r.submission ? 'From its form' : r.assignedFormId ? 'Form sent to them' : 'Not in the Role Manager yet'}
+                </span>
                 <p className="mt-1 text-[12px] text-muted">Asked {formatDate(r.createdAt)}</p>
               </td>
               <td className="px-4 py-3">
@@ -190,7 +194,13 @@ export function RoleRequests({ view = 'pending', onCounts, artistsOnly }: { arti
                     <Eye size={13} /> Review profile · {[r.submission.showcase.kinds.length && `${r.submission.showcase.kinds.length} kinds`, r.submission.showcase.events.length && `${r.submission.showcase.events.length} events`, (r.submission.showcase.photos.length + r.submission.showcase.videos.length) && `${r.submission.showcase.photos.length + r.submission.showcase.videos.length} media`].filter(Boolean).join(' · ') || 'links'}
                   </button>
                 )}
-                {r.submission ? <Submission data={r.submission} /> : (<p className="max-w-[320px] whitespace-pre-line text-[12px] text-body">{r.about || <span className="text-muted">No details given.</span>}</p>)}
+                {r.submission ? <Submission data={r.submission} /> : (
+                  <div className="max-w-[320px] text-[12px]">
+                    <p className="font-semibold text-muted">What they do, in their words</p>
+                    <p className="whitespace-pre-line text-body">{r.about || <span className="text-muted">Nothing written.</span>}</p>
+                    {!r.assignedFormId && <p className="mt-1.5 text-muted">Approve to list them as “{r.role}”, or press Make it a role to give this role its own form first.</p>}
+                  </div>
+                )}
                 {r.adminNote && <p className="mt-1 max-w-[320px] text-[12px] text-muted">Note: {r.adminNote}</p>}
               </td>
               <td className="px-4 py-3">
